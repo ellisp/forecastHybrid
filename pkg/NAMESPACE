@@ -27,10 +27,12 @@ import(thief)
 import(zoo)
 importFrom(doParallel,registerDoParallel)
 importFrom(foreach,foreach)
-importFrom(ggplot2,aes)
-importFrom(ggplot2,autoplot)
-importFrom(ggplot2,geom_line)
-importFrom(ggplot2,ggplot)
-importFrom(ggplot2,scale_y_continuous)
+importFrom(ggplot2,
+  aes,
+  autoplot,
+  geom_line,
+  ggplot,
+  scale_y_continuous
+)
 importFrom(parallel,stopCluster)
 importFrom(utils,getAnywhere)
