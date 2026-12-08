@@ -47,7 +47,18 @@ test_that("Testing tsSubsetWithIndices()", {
   # Non-continuous indices
   expect_error(tsSubsetWithIndices(wineind, 4:1))
   expect_error(tsSubsetWithIndices(wineind, c(3, 7)))
+
+  # Other bogus inputs should error
+  expect_error(tsSubsetWithIndices(as.numeric(), 2:3))
+  expect_error(tsSubsetWithIndices(as.numeric(), as.numeric()))
 })
+
+test_that("Testing prepareTimeseries()", {
+  expect_s3_class(forecastHybrid:::prepareTimeseries(rnorm(5)), "ts")
+  expect_error(forecastHybrid:::prepareTimeseries(as.numeric()))
+})
+
+prepareTimeseries
 test_that("Testing tsCombine", {
   ts1 <- tsSubsetWithIndices(AirPassengers, 1:50)
   ts2 <- tsSubsetWithIndices(AirPassengers, 50:100)

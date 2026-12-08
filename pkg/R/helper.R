@@ -192,13 +192,11 @@ prepareTimeseries <- function(y) {
     stop("The time series must be numeric and may not be a matrix or dataframe object.",
          call. = FALSE)
   }
-  if (!length(y)) {
+  if (!length(y) || length(y) < 1) {
+	# Probably redundant checking the length, but this combined two previous separate tests
     stop("The time series must have observations", call. = FALSE)
   }
 
-  if (length(y) < 1) {
-    stop("The time series must have an observations", call. = FALSE)
-  }
   as.ts(y)
 }
 
