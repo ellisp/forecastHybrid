@@ -1,7 +1,7 @@
 Package: forecastHybrid
 Title: Convenient Functions for Ensemble Time Series Forecasts
 Version: 5.1.22
-Date: 2026-12-04
+Date: 2026-12-08
 Authors@R: c(
    person("David", "Shaub", email = "davidshaub@alumni.harvard.edu", role = c("aut", "cre")),
    person("Peter", "Ellis", email = "peter.ellis2013nz@gmail.com", role = c("aut"))

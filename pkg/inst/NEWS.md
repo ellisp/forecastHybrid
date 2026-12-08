@@ -1,5 +1,7 @@
-# Version 5.1.22 [2026-12-04]
+# Version 5.1.22 [2026-12-08]
 * Tests for the theta model updated to `expect_equal()` rather than `expect_identical()` due to small floating point differences in how the `forecast` package version 9.1.0 calculates prediction intervals.
+* More unit tests and code coverage.
+* Experimental branch coverage added to code coverage reports.
 
 # Version 5.1.21 [2026-01-14]
 * Support the new `fc_model` objects from `forecast` package version 9
