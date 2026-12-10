@@ -193,7 +193,7 @@ prepareTimeseries <- function(y) {
          call. = FALSE)
   }
   if (!length(y) || length(y) < 1) {
-	# Probably redundant checking the length, but this combined two previous separate tests
+    # Probably redundant checking the length, but this combined two previous separate tests
     stop("The time series must have observations", call. = FALSE)
   }
 

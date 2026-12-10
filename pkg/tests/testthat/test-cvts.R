@@ -88,8 +88,33 @@ test_that("Extract forecasts works", {
   orig <- window(AirPassengers, end = c(1960L, 11L))
 
   expect_equal(laggedForecasts, orig)
+  # Extraction with other dates should work
+  secondLagged <- window(lag(extractForecasts(cv, 1)), start = c(1950L, 1L))
+  expect_equal(length(laggedForecasts) - length(secondLagged), 12)
+
+  # Invalid horizons should fail
   expect_error(extractForecasts(cv, horizon = 2),
                "Cannot extract forecasts with a horizon greater than the model maxHorizon")
+  # Other extraction horizons should work
+  cv <- cvts(AirPassengers, FUN = naiveForecast, FCFUN = forecastFunction, rolling = TRUE,
+             windowSize = 3, maxHorizon = 3)
+  extraction1 <- window(lag(extractForecasts(cv, 1)), start = c(1949L, 1L))
+  extraction2 <- window(lag(extractForecasts(cv, 1)), start = c(1949L, 2L))
+  extraction3 <- window(lag(extractForecasts(cv, 1)), start = c(1949L, 3L))
+  expect_equal(length(extraction1) - length(extraction2), 1)
+  expect_equal(length(extraction2) - length(extraction3), 1)
+
+  # Appropriate first/last elements are NA
+  expect_true(all(is.na(head(extraction1, 2))))
+  expect_true(all(is.na(tail(extraction1, 2))))
+  expect_true(all(is.na(head(extraction2, 1))))
+  expect_true(all(is.na(tail(extraction2, 2))))
+  expect_true(all(is.na(tail(extraction3, 2))))
+
+  # Only first/last elements can be NA
+  expect_true(!all(is.na(head(tail(extraction1, -2), -2))))
+  expect_true(!all(is.na(head(tail(extraction2, -1), -2))))
+  expect_true(!all(is.na(head(extraction3, -2))))
 })
 
 test_that("Time series partitions work", {

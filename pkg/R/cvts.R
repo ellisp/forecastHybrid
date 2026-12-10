@@ -392,14 +392,15 @@ tsPartition <- function(x,
 #' @author Ganesh Krishnan
 #' @examples
 #' cv <- cvts(AirPassengers, FUN = stlm, FCFUN = forecast,
-#'         rolling = TRUE, windowSize = 134, horizon = 2)
+#'            rolling = TRUE, windowSize = 134, horizon = 2)
 #'
 #' extractForecasts(cv)
 #'
 extractForecasts <- function(cv,
                              horizon = 1) {
-  if (horizon > cv$params$maxHorizon)
+  if (horizon > cv$params$maxHorizon) {
     stop("Cannot extract forecasts with a horizon greater than the model maxHorizon", call. = FALSE)
+  }
   pointfList <- Map(function(fcast) {
     pointf <- fcast$mean
     window(pointf, start = time(pointf)[horizon],
