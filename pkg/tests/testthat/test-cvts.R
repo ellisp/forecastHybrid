@@ -47,7 +47,7 @@ test_that("Testing accuracy.cvts()", {
   expect_error(accuracy(cv), NA)
 })
 
-# These tests are more compute intensive and cran push over the CRAN allowed time limit.
+# These tests are more compute intensive and can push over the CRAN allowed time limit.
 skip_on_cran()
 
 test_that("Rolling forecasts work", {
@@ -88,6 +88,8 @@ test_that("Extract forecasts works", {
   orig <- window(AirPassengers, end = c(1960L, 11L))
 
   expect_equal(laggedForecasts, orig)
+  expect_error(extractForecasts(cv, horizon = 2),
+               "Cannot extract forecasts with a horizon greater than the model maxHorizon")
 })
 
 test_that("Time series partitions work", {
