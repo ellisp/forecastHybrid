@@ -28,6 +28,7 @@ checkCVArguments <- function(x,
   }
 }
 
+.platformOS <- function() .Platform$OS.type
 #' Cross validation for time series
 #'
 #' Perform cross validation on a time series.
@@ -203,7 +204,7 @@ cvts <- function(x,
   ##################################################################################################
 
 
-  if (.Platform$OS.type == "unix") {
+  if (.platformOS() == "unix") {
     cl <- parallel::makeForkCluster(num.cores)
     includePackages <- NULL
   } else {
@@ -401,12 +402,14 @@ extractForecasts <- function(cv,
   if (horizon > cv$params$maxHorizon) {
     stop("Cannot extract forecasts with a horizon greater than the model maxHorizon", call. = FALSE)
   }
-  pointfList <- Map(function(fcast) {
+
+  extractSingleForecast <- function(fcast) {
     pointf <- fcast$mean
     window(pointf, start = time(pointf)[horizon],
            end = time(pointf)[horizon])
-  },
-  cv$forecasts)
+  }
+
+  pointfList <- Map(extractSingleForecast, cv$forecasts)
 
   pointf <- Reduce(tsCombine, pointfList)
 
