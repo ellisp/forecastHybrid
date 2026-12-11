@@ -1,4 +1,4 @@
-
+context("Testing thiefModel()")
 test_that("Testing thiefModel()", {
   h <- 2L
   set.seed(42L)

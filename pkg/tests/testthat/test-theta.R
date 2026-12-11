@@ -1,3 +1,4 @@
+context("Testing theta method")
 test_that("the forecast(thetam(...)) returns the same results as thetaf(...)", {
   # real seasonal data
   fc1 <- thetaf(AirPassengers, h = 12)

@@ -23,8 +23,10 @@ test_that("Testing generics is.hybridModel(), fitted(), residuals(), and accurac
   expect_length(fitted(exampleModel, individual = TRUE),
                 length(residuals(exampleModel, individual = TRUE)))
   expect_error(accuracy(exampleModel), NA)
+  expect_warning(accuracy(f=exampleModel)) # deprecated syntax f=
   expect_error(accuracy(exampleModel, individual = TRUE), NA)
   expect_error(plot(exampleModel, type = "fit", ggplot = FALSE), NA)
+  expect_error(plot(exampleModel, type = "fitsssssss", ggplot = FALSE))
   expect_error(plot(exampleModel, type = "models", ggplot = FALSE), NA)
   expect_error(plot(exampleModel, type = "fit", ggplot = TRUE), NA)
   expect_error(plot(exampleModel, type = "models", ggplot = TRUE), NA)
