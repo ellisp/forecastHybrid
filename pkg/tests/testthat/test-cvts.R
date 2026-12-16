@@ -45,7 +45,7 @@ test_that("Testing accuracy.cvts()", {
   inputSeries <- ts(rnorm(8), f = 2)
   cv <- cvts(inputSeries, windowSize = 4, maxHorizon = 2)
   expect_error(accuracy(cv), NA)
-  expect_warning(accuracy(f=cv)) # deprecated syntax f=
+  expect_warning(accuracy(f = cv)) # deprecated syntax f=
   expect_s3_class(accuracy(cv), "data.frame")
   expect_equal(nrow(accuracy(cv)), 2)
   expect_true(all(c("ME", "RMSE", "MAE") %in% names(accuracy(cv))))
