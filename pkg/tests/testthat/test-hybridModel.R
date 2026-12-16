@@ -6,6 +6,8 @@ test_that("Testing invalid inputs", {
   expect_error(hybridModel(y = 1:10, models = "ae32"))
   expect_error(hybridModel(y = 1:10, models = "32"))
   expect_error(hybridModel(y = 1:10, models = ""))
+  # Unused arguments
+  expect_error(hybridModel(wineind, models = "an", f.args = list()))
   # models must be characters
   expect_error(hybridModel(y = 1:10, models = 5))
   expect_error(hybridModel(y = matrix(1:10, nrow = 5, ncol = 2),
@@ -64,12 +66,13 @@ test_that("Testing for warnings", {
 
 test_that("Testing valid inputs", {
   set.seed(54321)
-  expect_error(hybridModel(wineind, models = "an", f.args = list()))
   expect_error(hybridModel(y = rnorm(10), models = "ae",
                            a.args = list(xreg = matrix(runif(10), nrow = 10))), NA)
   expect_warning(hybridModel(y = rnorm(10), models = "en",
                              a.args = list(lambda = 0.5)))
-  inputSeries <- ts(rnorm(9), f = 4)
+  inputSeries <- ts(runif(9, min = 1, max = 10), f = 4)
+  longSeries <- ts(runif(90, min = 1, max = 50), f = 2)
+  expect_error(hybridModel(longSeries, models = "fs", weights = "cv.errors", verbose = FALSE), NA)
   expect_warning(hybridModel(inputSeries, models = "aensft",
                              weights = "insample.errors"))
   # soft deprecated insample.errors
@@ -78,10 +81,34 @@ test_that("Testing valid inputs", {
   expect_error(hybridModel(inputSeries, models = "ae",
                            e.args = list(lambda = 0.5)), NA)
   # test parallel
-  inputSeries <- ts(rnorm(8), f = 2)
   expect_warning(hybridModel(inputSeries, models = "fs", parallel = TRUE), NA)
   expect_warning(hybridModel(inputSeries, models = "fs", parallel = TRUE,
                              num.cores = 2), NA)
+  # Fake Windows if we're on UNIX to test the parallel::makeCluster code branch. Fortunately
+  # this works on UNIX too
+  lambda <- 0.66
+  origMod <- hybridModel(inputSeries, models = "efs", parallel = TRUE, lambda = lambda,
+                         e.args = list(opt.crit = "mse"),
+                         s.args = list(etsmodel = "MMN"))
+  testthat::local_mocked_bindings(.platformOS = function() "windows")
+  windowsMod <- hybridModel(inputSeries, models = "efs", parallel = TRUE, lambda = lambda,
+                            e.args = list(opt.crit = "mse"),
+                            s.args = list(etsmodel = "MMN"))
+  expect_named(origMod, names(windowsMod))
+  expect_true(all(forecast(origMod)$mean == forecast(windowsMod)$mean))
+  # lambda should be handled correctly by the models
+  expect_equal(as.numeric(origMod$ets$lambda), lambda)
+  expect_equal(windowsMod$ets$lambda, origMod$ets$lambda)
+  expect_equal(as.numeric(origMod$stlm$lambda), lambda)
+  expect_equal(windowsMod$stlm$lambda, origMod$stlm$lambda)
+  # we used non-default ETS for STLM so it should be set
+  expect_equal(windowsMod$stlm$method, origMod$stlm$method)
+  expect_equal(as.character(windowsMod$stlm$model), "ETS(M,M,N)")
+  # lamba passed to one specific model should be respected
+  lambdaMod <- hybridModel(inputSeries, models = "efs", parallel = TRUE, lambda = lambda,
+                           s.args = list(lambda = lambda + 0.1))
+  expect_equal(as.numeric(lambdaMod$ets$lambda), lambda)
+  expect_equal(as.numeric(lambdaMod$stlm$lambda), lambda + 0.1)
 })
 
 test_that("Testing long data", {

@@ -1,3 +1,4 @@
+.platformOS <- function() .Platform$OS.type
 #' Hybrid time series modeling
 #'
 #' Create a hybrid time series model with two to five component models.
@@ -175,7 +176,7 @@ hybridModel <- function(y, # nolint
 
   # Parallel execuation
   if (parallel) {
-    if (.Platform$OS.type == "unix") {
+    if (.platformOS() == "unix") {
       cl <- parallel::makeForkCluster(num.cores)
     } else {
       cl <- parallel::makeCluster(num.cores)
@@ -235,7 +236,7 @@ hybridModel <- function(y, # nolint
   numModels <- length(expandedModels)
   if (weights == "equal") {
     modelResults$weights <- rep(1 / numModels, numModels)
-  } else if (weights %in% c("insample.errors", "cv.errors")) {
+  } else {
     modelResults$weights <- rep(0, numModels)
     modResults <- modelResults
 
