@@ -190,7 +190,7 @@ forecast.hybridModel <- function(object, # nolint
     piCombination <- match.arg(PI.combination)
     if (piCombination == "mean") {
       upperFunction <- lowerFunction <- mean
-    } else if (piCombination == "extreme") {
+    } else {
       upperFunction <- max
       lowerFunction <- min
     }
@@ -222,11 +222,10 @@ forecast.hybridModel <- function(object, # nolint
   forecasts$mean <- finalForecast
 
   # Add the fitted and residuals values
-  if (is.ts(object$x)) {
-    fits <- ts(fits)
-    resids <- ts(resids)
-    tsp(fits) <- tsp(resids) <- tsp(object$x)
-  }
+  fits <- ts(fits)
+  resids <- ts(resids)
+  tsp(fits) <- tsp(resids) <- tsp(object$x)
+
   forecasts$fitted <- fits
   forecasts$residuals <- resids
 

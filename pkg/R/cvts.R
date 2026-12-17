@@ -59,7 +59,7 @@ checkCVArguments <- function(x,
 #' @param verbose should the current progress be printed to the console?
 #' @param num.cores the number of cores to use for parallel fitting. If the underlying model
 #' that is being fit also utilizes parallelization, the number of cores it is using multiplied
-#' by `num.cores` should not exceed the number of cores available on your machine.
+#' by `num.cores` should generally not exceed the number of cores available on your machine.
 #' @param extraPackages on Windows if a custom `FUN` or `FCFUN` is being used that requires
 #" packages to be
 #' loaded, these can be passed here so that they can be passed to parallel socket workers
