@@ -12,17 +12,20 @@ test_that("Testing invalid inputs", {
   # h should be an integer
   expect_error(forecast(object = hModel, h = 3.2))
   # xreg should be a matrix
-  expect_error(forecast(object = hModel, xreg = "1"))
+  expect_error(forecast(object = hModel, xreg = "1"),
+               "The supplied xreg must be numeric, matrix, or data.frame.",
+               fixed = TRUE)
   # matrix should be numeric
   expect_error(forecast(object = hModel, h = 5,
-                        xreg = matrix("a", nrow = 5, ncol = 2)))
-  #~     expect_error(forecast(object = hModel, h = 5,
-  #~                                      xreg = 1:12))
+                        xreg = matrix("a", nrow = 5, ncol = 2)),
+               "The supplied xreg must be numeric.",
+               fixed = TRUE)
   # s3 forecast method should take a hybridModel object only
-  expect_error(forecast.hybridModel("a"))
+  expect_error(forecast.hybridModel("a"),
+               "The object must be constructed from hybridModel().",
+               fixed = TRUE)
 })
 
-skip_on_cran()
 test_that("Testing prediction intervals", {
   set.seed(5)
   inputSeries <- ts(rnorm(10), f = 2)
@@ -31,6 +34,7 @@ test_that("Testing prediction intervals", {
   fc <- forecast(mod, h = h, PI.combination = "extreme")
   arimaForecast <- forecast(mod$auto.arima, h = h)
   tbatsForecast <- forecast(mod$tbats, h = h)
+
   # Default PI.combination = "extreme" should guarantee PI as pessimistic as any component
   expect_true(all(arimaForecast$upper <= fc$upper))
   expect_true(all(tbatsForecast$upper <= fc$upper))
@@ -48,7 +52,7 @@ test_that("Testing forecasts with xreg", {
   set.seed(5)
   inputSeries <- ts(rnorm(5), f = 2)
   hm <- hybridModel(inputSeries, models = "et")
-  expect_error(forecast(hm), NA)
+  expect_no_error(forecast(hm))
 
   # Test xregs
   inputSeries <- subset(wineind, end = 48)
@@ -58,6 +62,18 @@ test_that("Testing forecasts with xreg", {
   hm <- hybridModel(inputSeries, models = "af",
                     a.args = list(xreg = mm))
   fc <- forecast(hm, h = testLength, xreg = fm)
+
+  # xreg and h need to match
+  expect_warning(forecast(hm, h = NULL, xreg = fm),
+                 "The number of rows in xreg should match h. Setting h to nrow(xreg).",
+                 fixed = TRUE)
+  expect_warning(forecast(hm, h = testLength - 1, xreg = fm),
+                 "The number of rows in xreg should match h. Setting h to nrow(xreg).",
+                 fixed = TRUE)
+  expect_warning(forecast(hm, h = testLength + 1, xreg = fm),
+                 "The number of rows in xreg should match h. Setting h to nrow(xreg).",
+                 fixed = TRUE)
+
   # No xreg provided
   expect_error(forecast(hm, h = testLength))
   fc <- forecast(hm, h = testLength, xreg = fm)
