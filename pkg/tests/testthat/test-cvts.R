@@ -200,7 +200,9 @@ test_that("Parity when 1 vs 2 cores used", {
   expect_identical(cvSerial$residuals, cvParallelWindows$residuals)
   expect_identical(cvSerial$forecasts, cvParallelWindows$forecasts)
   expect_true(all.equal(length(cvSerial$models), length(cvParallelWindows$models), 3))
-
+  # If we manually hack the number of cores in the parallel to 1, these objects should be the same
+  cvParallelWindows$params$num.cores <- 1
+  expect_equal(cvSerial, cvParallelWindows)
   # The Windows code for package namespaces is tricky, so test another forecasting function
   # from a package outside of the "forecast" package
   cvAR <- cvts(series, FUN = ar, windowSize = 6, maxHorizon = 2, num.cores = 2)
@@ -223,21 +225,91 @@ test_that("Parity when 1 vs 2 cores used", {
   expect_identical(cvAR$residuals, cvAR3$residuals)
   expect_equal(length(cvAR$forecasts), length(cvAR3$forecasts))
   expect_true(all.equal(length(cvAR$models), length(cvAR3$models), 3))
+
+  # Code coverage report does not correctly capture the %dopar% code on a UNIX socket, so run
+  # one more example to cover the parameters even though we do more extensive tests elsewhere
+  # and are repeating ourselves
+  simpleXreg <- cbind(rnorm(length(series)))
+  cvQuiet <- cvts(series, FUN = stlm, windowSize = 6, maxHorizon = 2, num.cores = 2,
+                  saveForecasts = FALSE, saveModels = FALSE, xreg = simpleXreg,
+                  method = "arima")
+  expect_null(cvQuiet$forecasts)
+  expect_null(cvQuiet$models)
+  expect_equal(cvQuiet$xreg, simpleXreg)
+  # lm from "stats" package
+  FCFUN <- function(x, h) { # nolint
+    dat <- data.frame(x = seq_along(x), y = x)
+    mod <- lm(y ~ x, data = dat)
+    newx <- data.frame(x = (length(x) + 1):(length(x) + h))
+    pred <- predict(mod, newx)
+    result <- list()
+    result$mean <- pred
+    result
+  }
+  series <- ts(rnorm(6), f = 2)
+  expect_error(cvts(series, FCFUN = FCFUN, windowSize = 4, maxHorizon = 1), NA)
 })
 
 test_that("Extra options for cvts", {
-  series <- ts(rnorm(10), f = 2)
-  cv <- cvts(series, FUN = stlm, windowSize = 6, maxHorizon = 2, num.cores = 1,
+  series <- ts(rnorm(12), f = 2)
+  maxHorizon <- 2
+  windowSize <- 6
+  cv <- cvts(series, FUN = stlm, windowSize = windowSize, maxHorizon = maxHorizon, num.cores = 1,
              saveModels = TRUE, saveForecasts = TRUE)
+  expect_s3_class(cv, "cvts")
   expect_type(cv$models, "list")
   expect_type(cv$forecasts, "list")
   expect_s3_class(cv$forecasts[[1]], "forecast")
   xregMat <- matrix(rnorm(2 * length(series)), ncol = 2)
+  xregMat <- cbind(seq_along(series), 10 * sort(runif(series)))
   colnames(xregMat) <- c("a", "b")
-  cv2 <- cvts(series, FUN = Arima, windowSize = 6, maxHorizon = 2, num.cores = 2,
+  cv2 <- cvts(series, FUN = Arima, windowSize = windowSize, maxHorizon = maxHorizon, num.cores = 2,
               saveModels = FALSE, saveForecasts = FALSE, xreg = xregMat)
+  expect_s3_class(cv2, "cvts")
   expect_null(cv2$models)
   expect_null(cv2$forecasts)
+  expect_equal(cv2$x, series)
+  expect_equal(xregMat, cv2$xreg)
+  # using non-rolling forests, expect correct dimensions from CV object and residuals
+  numForecasts <- floor((length(series) - windowSize) / maxHorizon)
+  expect_equal(nrow(cv$residuals), numForecasts)
+  expect_equal(ncol(cv$residuals), maxHorizon)
+  expect_equal(length(cv$forecasts), numForecasts)
+  for (individualForecast in cv$forecasts) {
+    expect_s3_class(individualForecast, "forecast")
+    expect_equal(length(individualForecast$mean), maxHorizon)
+  }
+  for (individualModel in cv$models) {
+    expect_s3_class(individualModel, "stlm")
+  }
+  expect_equal(length(cv$models), numForecasts)
+
+  expect_equal(nrow(cv2$residuals), numForecasts)
+  expect_equal(ncol(cv2$residuals), maxHorizon)
+
+  # cv with saved models/forecasts should match cv without
+  cv3 <- cvts(series, FUN = Arima, windowSize = windowSize, maxHorizon = maxHorizon, num.cores = 2,
+              saveModels = TRUE, saveForecasts = TRUE, xreg = xregMat)
+  expect_equal(cv2$residuals, cv3$residuals)
+  expect_equal(cv2$xreg, cv3$xreg)
+  expect_equal(cv3$xreg, xregMat)
+  iterCount <- 0
+  for (individualModel in cv3$models) {
+    expect_s3_class(individualModel, "Arima")
+    expect_equal(colnames(individualModel$xreg), colnames(xregMat))
+    expect_lte(nrow(individualModel$xreg), nrow(xregMat))
+    expect_equal(ncol(individualModel$xreg), ncol(xregMat))
+    # Forecast xreg should grow and match x
+    expect_equal(length(individualModel$x), windowSize + iterCount * maxHorizon)
+    expect_equal(nrow(individualModel$xreg), length(individualModel$x))
+    expect_equal(length(individualModel$fitted), length(individualModel$x))
+    expect_equal(length(individualModel$residuals), length(individualModel$x))
+    expect_equal(individualModel$fitted + individualModel$residuals, individualModel$x)
+    # individual xreg and x should match expected input
+    expect_identical(individualModel$xreg, xregMat[seq_len(nrow(individualModel$xreg)), ])
+    expect_identical(individualModel$x, tsSubsetWithIndices(series, seq_along(individualModel$x)))
+    iterCount <- iterCount + 1
+  }
 })
 
 # These tests are more compute intensive and can push over the CRAN allowed time limit.
