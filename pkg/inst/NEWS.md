@@ -1,3 +1,9 @@
+# Version 6.0.0 [Unreleased]
+* TODO: The `arfima()` model is now fully supported with model code `x`. Initial support was added in version 5.0.19 but extra arguments were not used. Pass extra arguments as a list to `x.args`. By default it is not used in the ensemble.
+* A significant number of unit tests added, and the package has more than 500 tests. The project now has 100% code coverage and 100% branch coverage.
+* TODO: Reworked examples for `cvts()`. The tests are now faster too.
+* Forecasts created with `thetam()` now include correct `tsp` attributes on lower/upper prediction intervals to match those created with `thetaf()`
+
 # Version 5.1.22 [2026-12-08]
 * Tests for the theta model updated to `expect_equal()` rather than `expect_identical()` due to small floating point differences in how the `forecast` package version 9.1.0 calculates prediction intervals.
 * More unit tests and code coverage.

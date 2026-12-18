@@ -104,12 +104,17 @@ forecast.thetam <- function(object, # nolint
   }
   fcastSE <- sqrt(fcast$model$sigma) * sqrt((0:(h - 1)) * alpha ^ 2 + 1)
   nconf <- length(level)
-  fcast$lower <- fcast$upper <- matrix(NA, nrow = h, ncol = nconf)
+  fillMatrix <- ts(matrix(NA, nrow = h, ncol = nconf),
+                   start = start(fcast$mean),
+                   end = end(fcast$mean),
+                   frequency = frequency(fcast$mean))
+  fcast$lower <- fcast$upper <- fillMatrix
   for (i in 1:nconf) {
     zt <- -qnorm(0.5 - level[i] / 200)
     fcast$lower[, i] <- fcast$mean - zt * fcastSE
     fcast$upper[, i] <- fcast$mean + zt * fcastSE
   }
+  colnames(fcast$lower) <- colnames(fcast$upper) <- paste0(fcast$level, "%")
   fcast
 }
 
