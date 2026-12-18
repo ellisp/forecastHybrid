@@ -51,7 +51,11 @@ The workhorse function of the package is ```hybridModel()```, a function that co
 # Build a hybrid forecast on a simulated dataset using auto.arima, ets, and tbats models.
 # Each model is given equal weight
 set.seed(12345)
-series <- ts(rnorm(18), f = 2)
+n <- 16
+quarter <- 1:n
+seasonal <- 10 * sin(2 * pi * quarter / 4)
+noise <- rnorm(n, mean = 10, sd = 3)
+series <- ts(seasonal + noise, f = 4)
 hm1 <- hybridModel(y = series, models = "aet", weights = "equal")
 ```
 
@@ -221,7 +225,7 @@ gmdhForecast <- function(x, h) {
 series <- subset(woolyrnq, end = 12)
 gmdhcv <- cvts(series, FCFUN = gmdhForecast, windowSize = 10, maxHorizon = 1)
 ```
-As a final example, suppose we foolish want to implement our own version of `naive()` for performing cross validation. The `FUN` and `FCFUN` could then look like
+As a final example, suppose we foolishly want to implement our own version of `naive()` for performing cross validation. The `FUN` and `FCFUN` could then look like
 ```{r, custom_naive_cvts, cache=TRUE}
 customMod <- function(x) {
   result <- list()

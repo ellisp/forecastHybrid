@@ -88,9 +88,10 @@ test_that("Testing forecasts with xreg", {
                     a.args = list(xreg = mm),
                     n.args = list(xreg = mm),
                     s.args = list(xreg = mm, method = "arima"))
+
   # If xreg is used and no h is provided, overwrite h
   newXreg <- matrix(rnorm(3), nrow = 3)
-  expect_error(tmp <- forecast(aa, xreg = newXreg, npaths = 5), NA) # nolint: implicit_assignment_linter
+  expect_no_error(tmp <- forecast(aa, xreg = newXreg, npaths = 5)) # nolint: implicit_assignment_linter
   expect_true(is.forecast(tmp))
   expect_length(tmp$mean, nrow(newXreg))
   # If nrow(xreg) != h, issue a warning but set h <- nrow(xreg)
@@ -99,23 +100,25 @@ test_that("Testing forecasts with xreg", {
   # Fit the model using xreg for only one individual component
   # Forecast should still work (previous bug)
   mod <- hybridModel(inputSeries, models = "af", a.args = list(xreg = mm))
-  expect_error(forecast(mod, xreg = newXreg), NA)
+  expect_no_error(forecast(mod, xreg = newXreg))
   mod <- hybridModel(inputSeries, models = "nf", n.args = list(xreg = mm))
-  expect_error(forecast(mod, xreg = newXreg, PI = FALSE), NA)
+  expect_no_error(forecast(mod, xreg = newXreg, PI = FALSE))
   mod <- hybridModel(inputSeries, models = "sf", s.args = list(xreg = mm, method = "arima"))
-  expect_error(forecast(mod, xreg = newXreg), NA)
+  expect_no_error(forecast(mod, xreg = newXreg))
 
   # Valid forecast properties
-  expect_error(forecast(aa, xreg = newXreg, PI = FALSE), NA)
+  expect_no_error(forecast(aa, xreg = newXreg, PI = FALSE))
   expect_length(forecast(aa, xreg = newXreg, PI = FALSE)$mean, nrow(newXreg))
   expect_true(is.forecast(forecast(aa, xreg = newXreg, PI = FALSE)))
   # Prediction intervals for nnetar are nondeterministic; moreover, constructing the
   # PI are slow, so we won't run tests for this.
   expect_error(forecast(aa, xreg = mm, level = 110))
   # Fan should generate 17 prediction intervals
-  fc <- forecast(aa, xreg = newXreg, h = nrow(newXreg), fan = TRUE)
+  fc <- forecast(aa, xreg = newXreg, h = nrow(newXreg), fan = TRUE, npaths = 20)
+  expect_true(is.forecast(fc))
   expect_identical(ncol(fc$upper), 17L)
   expect_identical(ncol(fc$lower), 17L)
+  expect_equal(length(fc$mean), nrow(newXreg))
 })
 
 test_that("More forecast xreg tests", {
@@ -153,8 +156,8 @@ test_that("More forecast xreg tests", {
                           a.args = list(xreg = xrTrain),
                           s.args = list(xreg = xrTrain, method = "arima"))
     # Base models should work
-    expect_error(forecast(hmXreg$auto.arima, xreg = xrTest), NA)
-    expect_error(forecast(hmXreg$stlm, xreg = xrTest), NA)
+    expect_no_error(forecast(hmXreg$auto.arima, xreg = xrTest))
+    expect_no_error(forecast(hmXreg$stlm, xreg = xrTest))
     hmXregFc <- forecast(hmXreg, xreg = xrTest)
     expect_length(hmFc$mean, length(hmXregFc$mean))
     # Model with xreg should be better than model without
