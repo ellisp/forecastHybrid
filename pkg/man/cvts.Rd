@@ -56,7 +56,7 @@ to \code{FALSE} on long time series to save memory.}
 
 \item{num.cores}{the number of cores to use for parallel fitting. If the underlying model
 that is being fit also utilizes parallelization, the number of cores it is using multiplied
-by `num.cores` should not exceed the number of cores available on your machine.}
+by `num.cores` should generally not exceed the number of cores available on your machine.}
 
 \item{extraPackages}{on Windows if a custom `FUN` or `FCFUN` is being used that requires
 loaded, these can be passed here so that they can be passed to parallel socket workers}

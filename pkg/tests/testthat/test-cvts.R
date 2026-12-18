@@ -20,34 +20,51 @@ forecastFunction <- function(model, h = 12) {
 
 context("Testing input for cvts()")
 test_that("Testing invalid inputs", {
-  expect_error(cvts("invalid"))
-  # useHorizon must be > 0
-  expect_error(cvts(AirPassengers, FUN = thetam, FCFUN = forecast, useHorizon = 0L))
+  expect_error(cvts("invalid"),
+               "arguments x, windowSize, and maxHorizon must all be numeric.",
+               fixed = TRUE)
+  expect_error(cvts(AirPassengers, windowSize = "yes"),
+               "arguments x, windowSize, and maxHorizon must all be numeric.",
+               fixed = TRUE)
+  expect_error(cvts(AirPassengers, windowSize = 24, maxHorizon = "yes"),
+               "arguments x, windowSize, and maxHorizon must all be numeric.",
+               fixed = TRUE)
   # windowSize should be an integer
-  expect_error(cvts(AirPassengers, FUN = thetam, FCFUN = forecast, windowSize = 3.2))
+  expect_error(cvts(AirPassengers, FUN = thetam, FCFUN = forecast, windowSize = 3.2),
+               "The arguments windowSize, and maxHorizon must be positive integers.")
+  # the ts needs to be long enough for the chosen windowSize and maxHorizon
   expect_error(cvts(AirPassengers, FUN = thetam, FCFUN = forecast, windowSize = 130,
-                    maxHorizon = 12))
+                    maxHorizon = 12),
+               "The time series must be longer than windowSize + 2 * maxHorizon.",
+               fixed = TRUE)
   # windowSize must be > 0
-  expect_error(cvts(AirPassengers, windowSize = 0))
+  expect_error(cvts(AirPassengers, windowSize = 0),
+               "The arguments windowSize, and maxHorizon must be positive integers.",
+               fixed = TRUE)
   # maxHorizon must be > 0
-  expect_error(cvts(AirPassengers, maxHorizon = 0))
+  expect_error(cvts(AirPassengers, maxHorizon = 0),
+               "The arguments windowSize, and maxHorizon must be positive integers.",
+               fixed = TRUE)
 })
 
 test_that("Testing valid inputs", {
-  expect_error(cvts(USAccDeaths, FUN = thetam, FCFUN = forecast, rolling = FALSE,
-                    windowSize = 48, maxHorizon = 12), NA)
-  expect_error(cvts(USAccDeaths, FUN = thetam, FCFUN = forecast, rolling = TRUE,
-                    windowSize = 48, maxHorizon = 12, verbose = FALSE), NA)
-  expect_error(cvts(rnorm(94), saveModels = FALSE, saveForecasts = FALSE), NA)
+  set.seed(42)
+  expect_no_error(cvts(USAccDeaths, FUN = thetam, FCFUN = forecast, rolling = FALSE,
+                       windowSize = 24, maxHorizon = 24))
+  expect_no_error(cvts(USAccDeaths, FUN = rw_model, FCFUN = forecast, rolling = TRUE,
+                       windowSize = 48, maxHorizon = 12, verbose = FALSE))
+  series <- rnorm(10) + 1:10
+  expect_no_error(cvts(series, windowSize = 6, maxHorizon = 2, saveModels = FALSE,
+                       saveForecasts = FALSE))
 })
 
 test_that("Testing accuracy.cvts()", {
   inputSeries <- ts(rnorm(8), f = 2)
   cv <- cvts(inputSeries, windowSize = 4, maxHorizon = 2)
-  expect_error(accuracy(cv), NA)
+  expect_no_error(accuracy(cv))
   expect_warning(accuracy(f = cv)) # deprecated syntax f=
   expect_s3_class(accuracy(cv), "data.frame")
-  expect_equal(nrow(accuracy(cv)), 2)
+  expect_identical(nrow(accuracy(cv)), 2L)
   expect_true(all(c("ME", "RMSE", "MAE") %in% names(accuracy(cv))))
 })
 
@@ -58,10 +75,10 @@ test_that("Extract forecasts works", {
   laggedForecasts <- window(lag(extractForecasts(cv, 1)), start = c(1949L, 1L))
   orig <- window(AirPassengers, end = c(1960L, 11L))
 
-  expect_equal(laggedForecasts, orig)
+  expect_equal(laggedForecasts, orig) # nolint: expect_identical_linter
   # Extraction with other dates should work
   secondLagged <- window(lag(extractForecasts(cv, 1)), start = c(1950L, 1L))
-  expect_equal(length(laggedForecasts) - length(secondLagged), 12)
+  expect_identical(length(laggedForecasts) - length(secondLagged), 12L)
 
   # Invalid horizons should fail
   expect_error(extractForecasts(cv, horizon = 2),
@@ -72,8 +89,8 @@ test_that("Extract forecasts works", {
   extraction1 <- window(lag(extractForecasts(cv, 1)), start = c(1949L, 1L))
   extraction2 <- window(lag(extractForecasts(cv, 1)), start = c(1949L, 2L))
   extraction3 <- window(lag(extractForecasts(cv, 1)), start = c(1949L, 3L))
-  expect_equal(length(extraction1) - length(extraction2), 1)
-  expect_equal(length(extraction2) - length(extraction3), 1)
+  expect_identical(length(extraction1) - length(extraction2), 1L)
+  expect_identical(length(extraction2) - length(extraction3), 1L)
 
   # Appropriate first/last elements are NA
   expect_true(all(is.na(head(extraction1, 2))))
@@ -83,9 +100,9 @@ test_that("Extract forecasts works", {
   expect_true(all(is.na(tail(extraction3, 2))))
 
   # Only first/last elements can be NA
-  expect_true(!all(is.na(head(tail(extraction1, -2), -2))))
-  expect_true(!all(is.na(head(tail(extraction2, -1), -2))))
-  expect_true(!all(is.na(head(extraction3, -2))))
+  expect_false(anyNA(head(tail(extraction1, -2), -2)))
+  expect_false(anyNA(head(tail(extraction2, -1), -2)))
+  expect_false(anyNA(head(extraction3, -2)))
 })
 
 test_that("Time series partitions work", {
@@ -100,13 +117,13 @@ test_that("Time series partitions work", {
 })
 
 test_that("Rolling forecasts work", {
-  cv <- cvts(AirPassengers, FUN = naiveForecast, FCFUN = forecastFunction,
+  cv <- cvts(USAccDeaths, FUN = naiveForecast, FCFUN = forecastFunction,
              rolling = TRUE, windowSize = 1, maxHorizon = 1)
 
   forecasts <- vapply(cv$forecasts, function(x) x[[2]], numeric(1))
   trainSeries <- vapply(cv$forecasts, function(x) x[[1]]$series, numeric(1))
-  expect_identical(AirPassengers[1:(length(AirPassengers) - 1)], trainSeries)
-  expect_identical(AirPassengers[1:(length(AirPassengers) - 1)], forecasts)
+  expect_identical(USAccDeaths[1:(length(USAccDeaths) - 1)], trainSeries)
+  expect_identical(USAccDeaths[1:(length(USAccDeaths) - 1)], forecasts)
 })
 
 test_that("Additional parameters can be passed to fitting functions", {
@@ -163,7 +180,7 @@ test_that("Custom FUN and FCFUN", {
   FCFUN <- function(x, h) forecast::forecast(x, h = h) # nolint
   series <- wineind
   windowSize <- 152
-  expect_error(cvts(wineind, FUN = FUN, FCFUN = FCFUN, windowSize = windowSize), NA)
+  expect_no_error(cvts(wineind, FUN = FUN, FCFUN = FCFUN, windowSize = windowSize))
   # lm from "stats" package
   FCFUN <- function(x, h) { # nolint
     dat <- data.frame(x = seq_along(x), y = x)
@@ -175,10 +192,10 @@ test_that("Custom FUN and FCFUN", {
     result
   }
   series <- ts(rnorm(6), f = 2)
-  expect_error(cvts(series, FCFUN = FCFUN, windowSize = 4, maxHorizon = 1), NA)
+  expect_no_error(cvts(series, FCFUN = FCFUN, windowSize = 4, maxHorizon = 1))
 })
 
-test_that("Parity when 1 vs 2 cores used", {
+test_that("Test parallel for UNIX and Windows", {
   series <- ts(rnorm(10), f = 2)
   cvSerial <- cvts(series, FUN = stlm, windowSize = 6, maxHorizon = 2, num.cores = 1)
   cvParallel <- cvts(series, FUN = stlm, windowSize = 6, maxHorizon = 2, num.cores = 2)
@@ -202,29 +219,35 @@ test_that("Parity when 1 vs 2 cores used", {
   expect_true(all.equal(length(cvSerial$models), length(cvParallelWindows$models), 3))
   # If we manually hack the number of cores in the parallel to 1, these objects should be the same
   cvParallelWindows$params$num.cores <- 1
-  expect_equal(cvSerial, cvParallelWindows)
+  expect_equal(cvSerial, cvParallelWindows) # nolint: expect_identical_linter
   # The Windows code for package namespaces is tricky, so test another forecasting function
   # from a package outside of the "forecast" package
-  cvAR <- cvts(series, FUN = ar, windowSize = 6, maxHorizon = 2, num.cores = 2)
-  cvAR2 <- cvts(series, FUN = ar, windowSize = 6, maxHorizon = 2, num.cores = 2,
+  windowSize <- 6
+  maxHorizon <- 2
+  cvAR <- cvts(series, FUN = ar, windowSize = windowSize, maxHorizon = maxHorizon, num.cores = 2)
+  cvAR2 <- cvts(series, FUN = ar, windowSize = windowSize, maxHorizon = maxHorizon, num.cores = 2,
                 extraPackages = "stats")
+  numForecasts <- as.integer((length(series) - windowSize) / maxHorizon)
   expect_named(cvAR, names(cvAR2))
   expect_null(cvAR$xreg)
   expect_null(cvAR2$xreg)
   expect_identical(cvAR$x, cvAR2$x)
   expect_identical(cvAR$residuals, cvAR2$residuals)
   expect_identical(cvAR$forecasts, cvAR2$forecasts)
-  expect_true(all.equal(length(cvAR$models), length(cvAR2$models), 3))
+  expect_length(cvAR$models, numForecasts)
+  expect_length(cvAR2$models, numForecasts)
+
   # A custom function should work the same way
   armodel <- function(...) ar(...)
-  cvAR3 <- cvts(series, FUN = armodel, windowSize = 6, maxHorizon = 2, num.cores = 2,
-                verbose = FALSE, extraPackages = "stats")
+  cvAR3 <- cvts(series, FUN = armodel, windowSize = windowSize, maxHorizon = maxHorizon,
+                num.cores = 2, verbose = FALSE, extraPackages = "stats")
   expect_named(cvAR, names(cvAR3))
   expect_null(cvAR3$xreg)
   expect_identical(cvAR$x, cvAR3$x)
   expect_identical(cvAR$residuals, cvAR3$residuals)
-  expect_equal(length(cvAR$forecasts), length(cvAR3$forecasts))
-  expect_true(all.equal(length(cvAR$models), length(cvAR3$models), 3))
+  expect_length(cvAR$forecasts, length(cvAR3$forecasts))
+  expect_length(cvAR$models, numForecasts)
+  expect_length(cvAR3$models, numForecasts)
 
   # Code coverage report does not correctly capture the %dopar% code on a UNIX socket, so run
   # one more example to cover the parameters even though we do more extensive tests elsewhere
@@ -247,7 +270,7 @@ test_that("Parity when 1 vs 2 cores used", {
     result
   }
   series <- ts(rnorm(6), f = 2)
-  expect_error(cvts(series, FCFUN = FCFUN, windowSize = 4, maxHorizon = 1), NA)
+  expect_no_error(cvts(series, FCFUN = FCFUN, windowSize = 4, maxHorizon = 1))
 })
 
 test_that("Extra options for cvts", {
@@ -274,7 +297,7 @@ test_that("Extra options for cvts", {
   numForecasts <- floor((length(series) - windowSize) / maxHorizon)
   expect_equal(nrow(cv$residuals), numForecasts)
   expect_equal(ncol(cv$residuals), maxHorizon)
-  expect_equal(length(cv$forecasts), numForecasts)
+  expect_length(cv$forecasts, numForecasts)
   for (individualForecast in cv$forecasts) {
     expect_s3_class(individualForecast, "forecast")
     expect_equal(length(individualForecast$mean), maxHorizon)
@@ -282,7 +305,7 @@ test_that("Extra options for cvts", {
   for (individualModel in cv$models) {
     expect_s3_class(individualModel, "stlm")
   }
-  expect_equal(length(cv$models), numForecasts)
+  expect_length(cv$models, numForecasts)
 
   expect_equal(nrow(cv2$residuals), numForecasts)
   expect_equal(ncol(cv2$residuals), maxHorizon)
@@ -300,10 +323,10 @@ test_that("Extra options for cvts", {
     expect_lte(nrow(individualModel$xreg), nrow(xregMat))
     expect_equal(ncol(individualModel$xreg), ncol(xregMat))
     # Forecast xreg should grow and match x
-    expect_equal(length(individualModel$x), windowSize + iterCount * maxHorizon)
+    expect_length(individualModel$x, windowSize + iterCount * maxHorizon)
     expect_equal(nrow(individualModel$xreg), length(individualModel$x))
-    expect_equal(length(individualModel$fitted), length(individualModel$x))
-    expect_equal(length(individualModel$residuals), length(individualModel$x))
+    expect_length(individualModel$fitted, length(individualModel$x))
+    expect_length(individualModel$residuals, length(individualModel$x))
     expect_equal(individualModel$fitted + individualModel$residuals, individualModel$x)
     # individual xreg and x should match expected input
     expect_identical(individualModel$xreg, xregMat[seq_len(nrow(individualModel$xreg)), ])
@@ -316,14 +339,26 @@ test_that("Extra options for cvts", {
 skip_on_cran()
 
 test_that("Examples from docs", {
-  cvmod2 <- cvts(USAccDeaths, FUN = ets,
-                 saveModels = FALSE, saveForecasts = FALSE,
-                 windowSize = 36, maxHorizon = 12)
-  expect_length(cvmod2, 6L)
+  # simple example with ets
+  cvmod <- cvts(AirPassengers, FUN = ets, saveModels = FALSE, saveForecasts = FALSE,
+                windowSize = 72, maxHorizon = 24)
+  expect_s3_class(cvmod, "cvts")
+  expect_length(cvmod, 6L)
+  expect_null(cvmod$xreg)
 
-  cvmod3 <- cvts(AirPassengers, FUN = hybridModel,
+  # hybridModel for cross validation
+  maxHorizon <- 11L
+  windowSize <- 48L
+  cvmod2 <- cvts(USAccDeaths, FUN = hybridModel,
                  FCFUN = function(mod, h) forecast(mod, h = h, PI = FALSE),
-                 rolling = FALSE, windowSize = 48,
-                 maxHorizon = 12)
-  expect_length(cvmod3, 6L)
+                 rolling = FALSE, windowSize = windowSize, maxHorizon = maxHorizon)
+  expect_s3_class(cvmod2, "cvts")
+  expect_null(cvmod2$xreg)
+  expect_length(cvmod2, 6L)
+  numForecasts <- as.integer((length(USAccDeaths) - windowSize) / maxHorizon)
+  expect_identical(dim(cvmod2$residuals), c(numForecasts, maxHorizon))
+  expect_equal(length(cvmod2$forecasts), numForecasts)
+  for (fc in cvmod2$forecasts) {
+    expect_equal(length(fc$mean), maxHorizon)
+  }
 })
