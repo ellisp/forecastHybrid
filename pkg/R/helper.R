@@ -150,12 +150,10 @@ removeModels <- function(y, models) {
       expandedModels <- expandedModels[expandedModels != "s"]
     }
   }
-  if (is.element("n", expandedModels)) {
-    if (frequency(y) * 2L >= length(y)) {
-      warning("The nnetar model requres a series more than twice as long as the seasonal period.",
-              " The nnetar model will not be used.", call. = FALSE)
-      expandedModels <- expandedModels[expandedModels != "n"]
-    }
+  if (is.element("n", expandedModels) && frequency(y) * 2L >= length(y)) {
+    warning("The nnetar model requres a series more than twice as long as the seasonal period.",
+            " The nnetar model will not be used.", call. = FALSE)
+    expandedModels <- expandedModels[expandedModels != "n"]
   }
   # A model run should include at least two component models
   if (length(expandedModels) < 2L) {
@@ -187,8 +185,7 @@ checkParallelArguments <- function(parallel,
 #' @param y The input time series
 prepareTimeseries <- function(y) {
   # The dependent variable must be numeric and not a matrix/dataframe
-  forbiddenTypes <- c("data.frame", "data.table", "matrix")
-  if (!is.numeric(y) || all(class(y) %in% forbiddenTypes)) {
+  if (!is.numeric(y) || is.data.frame(y) || is.matrix(y)) {
     stop("The time series must be numeric and may not be a matrix or dataframe object.",
          call. = FALSE)
   }

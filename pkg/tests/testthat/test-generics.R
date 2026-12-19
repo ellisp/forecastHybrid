@@ -3,12 +3,12 @@ numObs <- 100L
 context("Testing generic functions")
 set.seed(2345)
 # Seaosnal data is required for the stlm model and will throw a warning
-inputSeries <- 10 + rnorm(numObs)
-expect_warning(hm <- hybridModel(y = inputSeries)) # nolint: implicit_assignment_linter
+inputSeries <- ts(10 + rnorm(numObs), f = 3)
+hm <- hybridModel(y = inputSeries, verbose = FALSE)
 test_that("Testing summary and print methods", {
   # The generic methods should not throw an error
-  expect_error(summary(hm), NA)
-  expect_error(print(hm), NA)
+  expect_no_error(summary(hm))
+  expect_no_error(capture_output(print(hm)))
   expect_true(is.hybridModel(hm))
 })
 
@@ -22,22 +22,22 @@ test_that("Testing generics is.hybridModel(), fitted(), residuals(), and accurac
                 length(residuals(exampleModel)))
   expect_length(fitted(exampleModel, individual = TRUE),
                 length(residuals(exampleModel, individual = TRUE)))
-  expect_error(accuracy(exampleModel), NA)
+  expect_no_error(accuracy(exampleModel))
   expect_warning(accuracy(f = exampleModel)) # deprecated syntax f=
-  expect_error(accuracy(exampleModel, individual = TRUE), NA)
-  expect_error(plot(exampleModel, type = "fit", ggplot = FALSE), NA)
+  expect_no_error(accuracy(exampleModel, individual = TRUE))
+  expect_no_error(plot(exampleModel, type = "fit", ggplot = FALSE))
   expect_error(plot(exampleModel, type = "fitsssssss", ggplot = FALSE))
-  expect_error(plot(exampleModel, type = "models", ggplot = FALSE), NA)
-  expect_error(plot(exampleModel, type = "fit", ggplot = TRUE), NA)
-  expect_error(plot(exampleModel, type = "models", ggplot = TRUE), NA)
+  expect_no_error(plot(exampleModel, type = "models", ggplot = FALSE))
+  expect_no_error(plot(exampleModel, type = "fit", ggplot = TRUE))
+  expect_no_error(plot(exampleModel, type = "models", ggplot = TRUE))
 })
 
 test_that("Testing fitted and residual methods", {
   # The generic methods should not throw an error
-  expect_error(fitted(hm), NA)
-  expect_error(residuals(hm), NA)
-  expect_error(fitted(hm, individual = TRUE), NA)
-  expect_error(residuals(hm, individual = TRUE), NA)
+  expect_no_error(fitted(hm))
+  expect_no_error(residuals(hm))
+  expect_no_error(fitted(hm, individual = TRUE))
+  expect_no_error(residuals(hm, individual = TRUE))
   # There should be a fitted and residual for each observation in the input series
   expect_length(fitted(hm), numObs)
   expect_length(residuals(hm), numObs)

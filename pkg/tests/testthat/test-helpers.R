@@ -41,6 +41,14 @@ test_that("Testing tsSubsetWithIndices()", {
   expect_identical(head(wineind, 4), tsSubsetWithIndices(wineind, 1:4))
   expect_identical(head(wineind, 5), tsSubsetWithIndices(wineind, 1:5))
 
+  # Test on longer series with NA and ensure that slices from end work too
+  expect_identical(head(gold, 150), tsSubsetWithIndices(gold, 1:150))
+  expect_identical(tail(gold, 130), tsSubsetWithIndices(gold,
+                                                        (length(gold) - 130 + 1):length(gold)))
+  expect_identical(gold[200:300], as.numeric(tsSubsetWithIndices(gold, 200:300)))
+  expect_identical(head(gold, 1), tsSubsetWithIndices(gold, 1:1))
+  expect_identical(tail(gold, 1), tsSubsetWithIndices(gold, length(gold):length(gold)))
+
   # Invalid subset outside of range
   expect_error(tsSubsetWithIndices(wineind, length(wineind) + 1))
 
@@ -54,8 +62,15 @@ test_that("Testing tsSubsetWithIndices()", {
 })
 
 test_that("Testing prepareTimeseries()", {
-  expect_s3_class(forecastHybrid:::prepareTimeseries(rnorm(5)), "ts")
-  expect_error(forecastHybrid:::prepareTimeseries(as.numeric()))
+  expect_s3_class(forecastHybrid:::prepareTimeseries(rnorm(5)), "ts") # nolint: undesirable_operator_linter
+  expect_error(forecastHybrid:::prepareTimeseries(as.numeric()), # nolint: undesirable_operator_linter
+               "The time series must have observations", fixed = TRUE)
+  expect_error(forecastHybrid:::prepareTimeseries(data.frame(a = 1:10, b = 2:3)), # nolint: undesirable_operator_linter
+               "The time series must be numeric and may not be a matrix or dataframe object.",
+               fixed = TRUE)
+  expect_error(forecastHybrid:::prepareTimeseries(matrix(rnorm(20), nrow = 4)), # nolint: undesirable_operator_linter
+               "The time series must be numeric and may not be a matrix or dataframe object.",
+               fixed = TRUE)
 })
 
 prepareTimeseries
@@ -66,11 +81,11 @@ test_that("Testing tsCombine", {
   combinedTs <- tsCombine(ts1, ts2, ts3)
   expect_s3_class(combinedTs, "ts")
   expect_length(combinedTs, length(AirPassengers))
-  expect_equal(combinedTs, AirPassengers)
+  expect_equal(combinedTs, AirPassengers) # nolint: expect_identical_linter
 
   # Test that a recursive combine works as well
   rCombinedTs <- tsCombine(ts1, tsCombine(ts2, ts3))
   expect_s3_class(rCombinedTs, "ts")
   expect_length(rCombinedTs, length(AirPassengers))
-  expect_equal(rCombinedTs, AirPassengers)
+  expect_equal(rCombinedTs, AirPassengers) # nolint: expect_identical_linter
 })

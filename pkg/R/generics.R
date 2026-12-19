@@ -93,11 +93,11 @@ accuracy.hybridModel <- function(object, # nolint
   if (individual) {
     results <- list()
     for (model in object$models) {
-      results[[model]] <- forecast::accuracy(object[[model]])
+      results[[model]] <- accuracy(object[[model]])
     }
     return(results)
   }
-  forecast::accuracy(object$fitted, getResponse(object))
+  accuracy(object$fitted, getResponse(object))
 }
 
 #' Accuracy measures for cross-validated time series
@@ -228,10 +228,12 @@ plotFitted <- function(x,
       geom_line() + scale_y_continuous(name = "y")
   } else {
     # Set the highest and lowest axis scale
-    ymax <- max(sapply(plotModels,
-                       FUN = function(i) max(fitted(x[[i]]), na.rm = TRUE)))
-    ymin <- min(sapply(plotModels,
-                       FUN = function(i) min(fitted(x[[i]]), na.rm = TRUE)))
+    ymax <- max(vapply(plotModels,
+                       FUN = function(i) max(fitted(x[[i]]), na.rm = TRUE),
+                       FUN.VALUE = numeric(1)))
+    ymin <- min(vapply(plotModels,
+                       FUN = function(i) min(fitted(x[[i]]), na.rm = TRUE),
+                       FUN.VALUE = numeric(1)))
     yRange <- ymax - ymin
     plot(x$x, ylim = c(ymin - 0.05 * yRange, ymax + 0.25 * yRange), ...)
     for (i in seq_along(plotModels)) {
@@ -281,7 +283,7 @@ plot.hybridModel <- function(x,
   chkDots(...)
   if (type == "fit") {
     plotFitted(x = x, ggplot = ggplot)
-  } else if (type == "models") {
+  } else {
     plotModelObjects(x = x, ggplot = ggplot)
   }
 }
