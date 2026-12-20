@@ -165,7 +165,12 @@ forecast.hybridModel <- function(object, # nolint
     forecasts$pointForecasts[, "snaive"] <- forecasts$snaive$mean
   }
   if ("arfima" %in% includedModels) {
-    forecasts$arfima <- forecast(object$arfima, h = h, level = level, ...)
+    # Only apply the xreg if it was used in the original model
+    xregX <- xreg
+    if (!object$xreg$arfima) {
+      xregX <- NULL
+    }
+    forecasts$arfima <- forecast(object$arfima, h = h, xreg = xregX, level = level, ...) # nolint
     forecasts$pointForecasts[, "arfima"] <- forecasts$arfima$mean
   }
 
