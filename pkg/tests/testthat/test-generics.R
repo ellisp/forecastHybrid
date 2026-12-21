@@ -1,6 +1,6 @@
 # Unit tests on the generic function
-numObs <- 100L
 context("Testing generic functions")
+numObs <- 30L
 set.seed(2345)
 # Seaosnal data is required for the stlm model and will throw a warning
 inputSeries <- ts(10 + rnorm(numObs), f = 3)
@@ -23,7 +23,8 @@ test_that("Testing generics is.hybridModel(), fitted(), residuals(), and accurac
   expect_length(fitted(exampleModel, individual = TRUE),
                 length(residuals(exampleModel, individual = TRUE)))
   expect_no_error(accuracy(exampleModel))
-  expect_warning(accuracy(f = exampleModel)) # deprecated syntax f=
+  msg <- "Using `f` as the argument for `accuracy()` is deprecated. Please use `object` instead."
+  expect_warning(accuracy(f = exampleModel), msg, fixed = TRUE)
   expect_no_error(accuracy(exampleModel, individual = TRUE))
   expect_no_error(plot(exampleModel, type = "fit", ggplot = FALSE))
   expect_error(plot(exampleModel, type = "fitsssssss", ggplot = FALSE))

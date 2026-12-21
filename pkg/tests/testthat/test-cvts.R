@@ -18,7 +18,7 @@ forecastFunction <- function(model, h = 12) {
   result
 }
 
-context("Testing input for cvts()")
+context("Testing cvts()")
 test_that("Testing invalid inputs", {
   expect_error(cvts("invalid"),
                "arguments x, windowSize, and maxHorizon must all be numeric.",

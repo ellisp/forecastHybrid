@@ -31,3 +31,11 @@ extended-tests/m3test.rda
 .gitignore
 pkg/..Rcheck/
 pkg.Rcheck/
+
+# output from tests
+pkg/tests/testthat/Rplots.pdf
+
+# coverage
+lib
+coverage.html
+

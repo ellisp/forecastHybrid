@@ -5,7 +5,7 @@
 #' @export
 #' @param x the input object.
 #' @return A boolean indicating if the object is a \code{hybridModel} is returned.
-#'
+#' @author David Shaub
 is.hybridModel <- function(x) { # nolint
   inherits(x, "hybridModel")
 }
@@ -21,7 +21,7 @@ is.hybridModel <- function(x) { # nolint
 #' @seealso \code{\link[forecast]{accuracy}}
 #' @return The fitted values of the ensemble or individual component models.
 #' @export
-#'
+#' @author David Shaub
 fitted.hybridModel <- function(object,
                                individual = FALSE,
                                ...) {
@@ -46,7 +46,7 @@ fitted.hybridModel <- function(object,
 #' @param ... Other arguments (ignored).
 #' @seealso \code{\link[forecast]{accuracy}}
 #' @return The residuals of the ensemble or individual component models.
-#'
+#' @author David Shaub
 residuals.hybridModel <- function(object,
                                   individual = FALSE,
                                   ...) {
@@ -79,14 +79,13 @@ residuals.hybridModel <- function(object,
 #' @export
 #'
 #' @author David Shaub
-#'
 accuracy.hybridModel <- function(object, # nolint
                                  individual = FALSE,
                                  ...,
                                  f = NULL) {
   chkDots(...)
   if (!is.null(f)) {
-    warning("Using `f` as the argument for `accuracy()` is deprecated.",
+    warning("Using `f` as the argument for `accuracy()` is deprecated. ",
             "Please use `object` instead.", call. = FALSE)
     object <- f
   }
@@ -115,7 +114,6 @@ accuracy.hybridModel <- function(object, # nolint
 #' is calculated for each forecast horizon up to \code{maxHorizon}
 #' @export
 #' @author David Shaub
-#'
 accuracy.cvts <- function(object, # nolint
                           ...,
                           f = NULL) {
@@ -142,7 +140,7 @@ accuracy.cvts <- function(object, # nolint
 #' @param x the input \code{hybridModel} object.
 #' @details Print the names of the individual component models and their weights.
 #'
-#'
+#' @author David Shaub
 summary.hybridModel <- function(x) {
   print(x)
 }
@@ -155,7 +153,7 @@ summary.hybridModel <- function(x) {
 #' @param ... other arguments (ignored).
 #' @export
 #' @details Print the names of the individual component models and their weights.
-#'
+#' @author David Shaub
 print.hybridModel <- function(x,
                               ...) {
   chkDots(...)
@@ -176,6 +174,7 @@ print.hybridModel <- function(x,
 #' for the plots?
 #' @param ... other arguments passed to \link{plot}.
 #' @importFrom ggplot2 autoplot ggplot
+#' @author David Shaub
 plotModelObjects <- function(x,
                              ggplot,
                              ...) {
@@ -199,6 +198,7 @@ plotModelObjects <- function(x,
 #' for the plots?
 #' @param ... other arguments passed to \link{plot}.
 #' @importFrom ggplot2 ggplot aes geom_line scale_y_continuous
+#' @author David Shaub
 plotFitted <- function(x,
                        ggplot,
                        ...) {
