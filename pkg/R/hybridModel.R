@@ -18,6 +18,7 @@
 #' a (\code{\link[forecast]{auto.arima}}), e (\code{\link[forecast]{ets}}),
 #' f (\code{\link{thetam}}), n (\code{\link[forecast]{nnetar}}),
 #' s (\code{\link[forecast]{stlm}}), t (\code{\link[forecast]{tbats}}),
+#' x (\code{\link[forecast]{arfima}}),
 #' and z (\code{\link[forecast]{snaive}}).
 #' @param a.args an optional \code{list} of arguments to pass to \code{\link[forecast]{auto.arima}}.
 #' See details.
@@ -51,7 +52,7 @@
 #' Parallelization will still occur within individual models that support it and can be controlled
 #' using \code{a.args} and \code{t.args}.
 #' @param num.cores If \code{parallel=TRUE}, how many cores to use.
-#' @param cvHorizon If \code{weights = "cv.errors"}, this controls which forecast to horizon to use
+#' @param cvHorizon If \code{weights = "cv.errors"}, this controls which forecast horizon to use
 #' for the error calculations.
 #' @param rolling If \code{weights = "cv.errors"}, this controls the use of rolling cross validation
 #' in \code{cvts()}
@@ -73,8 +74,8 @@
 #' component models work quite well in most cases, fine control can be exerted by passing detailed
 #' arguments to the component models in the \code{a.args}, \code{e.args}, \code{n.args},
 #' \code{s.args}, \code{x.args}, and \code{t.args} lists.
-#' Note that if \code{xreg} is passed to the \code{a.args}, \code{n.args}, or
-#' \code{s.args} component models it must now be passed as a matrix. In "forecastHybrid"
+#' Note that if \code{xreg} is passed to the \code{a.args}, \code{n.args}, \code{s.args},
+#' or \code{x.args} component models it must now be passed as a matrix. In "forecastHybrid"
 #' versions earlier than 4.0.15 it would instead be passed in as a dataframe, but for consistency
 #' with "forecast" v8.5 we now require a matrix with colnames
 #' \cr
@@ -296,7 +297,7 @@ hybridModel <- function(y, # nolint
   # Save which models used xreg
   xregs <- list()
   if ("a" %in% expandedModels) {
-    xregs$auto.arima <- "xreg" %in% names(a.args) && !is.null(a.args$xreg) # nolint
+    xregs$auto.arima <- "xreg" %in% names(a.args) && !is.null(a.args$xreg)
   }
   if ("n" %in% expandedModels) {
     xregs$nnetar <- "xreg" %in% names(n.args) && !is.null(n.args$xreg)
@@ -304,6 +305,9 @@ hybridModel <- function(y, # nolint
   if ("s" %in% expandedModels) {
     methodArima <- "method" %in% names(s.args) && s.args$method == "arima"
     xregs$stlm <- "xreg" %in% names(s.args) && !is.null(s.args$xreg) && methodArima
+  }
+  if ("x" %in% expandedModels) {
+    xregs$arfima <- "xreg" %in% names(x.args) && !is.null(x.args$xreg)
   }
 
   # Prepare the hybridModel object

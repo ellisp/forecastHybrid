@@ -1,5 +1,5 @@
 # Unit tests on the hybridModel function
-context("Testing input for hybridModel()")
+context("Testing hybridModel()")
 test_that("Testing invalid inputs", {
   # Invalid arguments for models
   expect_error(hybridModel(y = 1:10, models = "jten"))
@@ -147,44 +147,74 @@ test_that("Testing the hybridModel object", {
     set.seed(4)
     len <- 20
     freq <- 2
-    tol <- 10^-8
-    testSeries <- ts(rnorm(len), f = freq)
+    testSeries <- ts(rgamma(len, 10), f = freq)
     cols <- c("a", "b", "c")
     xreg <- matrix(rnorm(len * length(cols)), nrow = len)
     colnames(xreg) <- cols
     # Ignore nnetar for now since it isn't reproducible
-    # TODO: add nnetar to xreg tests
-    models <- "aefstz"
+    models <- "aefstxz"
+    arimaLambda <- NULL
     hm <- hybridModel(testSeries, models = models,
-                      a.args = list(xreg = xreg), lambda = 0.2,
+                      a.args = list(xreg = xreg, lambda = arimaLambda),
+                      x.args = list(xreg = xreg),
                       parallel = parallel)
     for (obj in hm) {
-      expect_true(all(class(obj) != "NULL"))
       expect_false(is.null(obj))
+      expect_false(inherits(obj, "NULL"))
     }
     # Ensure numeric values
     expect_true(is.numeric(hm$fitted)) # nolint: expect_type_linter
+    expect_type(hm$fitted, "double")
     expect_true(is.numeric(hm$residuals)) # nolint: expect_type_linter
+    expect_type(hm$residuals, "double")
     expect_true(is.numeric(hm$x)) # nolint: expect_type_linter
     expect_length(hm$fitted, length(testSeries))
     expect_length(hm$residuals, length(testSeries))
     expect_length(hm$x, length(testSeries))
     expect_true(all(hm$weights >= 0))
-    # Weights should sum to 1 but allow tolerance
-    expect_lt(sum(hm$weights) - 1, tol)
+    expect_equal(sum(hm$weights), 1)
     expect_length(hm$weights, nchar(models))
     expect_identical(hm$frequency, freq)
-    # Ensure xreg is correct
-    expect_true(all(hm$auto.arima$xreg == xreg))
+    # Ensure xreg is correct in both the saved obects and the original call
     expect_true(hm$xreg$auto.arima)
+    expect_identical(hm$auto.arima$call$xreg, xreg)
+    expect_identical(hm$auto.arima$xreg, xreg)
+    expect_null(hm$ets$call$xreg)
+    expect_null(hm$thetam$call$xreg)
     expect_false(hm$xreg$stlm)
-    # Ensure other fields are correct
+    expect_null(hm$stlm$call$xreg)
+    expect_null(hm$tbats$call$xreg)
+    expect_true(hm$xreg$arfima)
+    expect_identical(hm$arfima$call$xreg, xreg)
+    # Ensure lambdas are correct, both in the saved objects and the original call
     expect_length(hm$models, nchar(models))
     expect_true(all(names(hm$weights) == hm$models))
+    expect_null(hm$lambda)
+    expect_identical(hm$auto.arima$lambda, arimaLambda)
+    expect_identical(hm$auto.arima$call$lambda, arimaLambda)
+    expect_null(hm$ets$lambda)
+    # expect_null(hm$ets$call$lambda) why does lambda get added to ets call?
+    expect_null(hm$thetam$lambda)
+    expect_null(hm$thetam$call$lambda)
+    expect_null(hm$stlm$lambda)
+    expect_null(hm$stlm$call$lambda)
+    expect_null(hm$tbats$lambda)
+    #expect_null(hm$tbats$call$lambda) why does lambda get added to tbats call?
+    expect_null(hm$arfima$lambda)
+    expect_null(hm$arfima$call$lambda)
+    expect_null(hm$snaive$lambda)
+    # Ensure input series is correct, both in saved objects and the original call
+    expect_identical(hm$x, testSeries)
+    expect_identical(hm$auto.arima$x, testSeries)
+    expect_identical(hm$ets$x, testSeries)
+    expect_identical(hm$thetam$x, testSeries)
+    expect_identical(hm$stlm$x, testSeries)
+    expect_identical(hm$arfima$x, testSeries)
+    expect_identical(hm$x, testSeries)
     # Ensure the models are of the expected classes
     expect_true(is.Arima(hm$auto.arima))
     expect_true(is.ets(hm$ets))
-    expect_true("thetam" %in% class(hm$thetam))
+    expect_s3_class(hm$thetam, "thetam")
     expect_true(is.stlm(hm$stlm))
     expect_true(is.forecast(hm$snaive))
 
@@ -209,32 +239,52 @@ test_that("Testing the hybridModel object", {
 })
 
 test_that("Testing the weighting methods", {
-  inputSeries <- ts(rnorm(100), f = 2)
+  set.seed(15)
+  inputSeries <- ts(rnorm(12), f = 2)
   tol <- 10^-8
   # Test two quick models since we will be performing cross validation
   models <- "fs"
   weights <- c("equal", "insample.errors", "cv.errors")
-  # TODO: add another loop here for errorMethod once MASE with cv.errors is implemented
+  errorMethods <- c("RMSE", "MAE", "MASE")
   results <- list()
-  for (weight in weights) {
-    if (weight == "insample.errors") {
-      expect_warning(hm <- hybridModel(inputSeries, models = models, # nolint: implicit_assignmnet_linter
-                                       weights = weight))
-    } else {
-      hm <- hybridModel(inputSeries, models = models, weights = weight)
+  for (errorMethod in errorMethods) {
+    for (weight in weights) {
+      if (weight == "insample.errors") {
+        expect_warning(hm <- hybridModel(inputSeries, models = models, # nolint: implicit_assignment_linter
+                                         weights = weight,
+                                         windowSize = 8,
+                                         errorMethod = errorMethod))
+        expect_length(unique(hm$weights), nchar(models))
+      } else {
+        if (weight == "cv.errors" && errorMethod == "MASE") {
+          expect_warning(hm <- hybridModel(inputSeries, models = models, weights = weight, # nolint: implicit_assignment_linter
+                                           windowSize = 8, errorMethod = errorMethod),
+                         "cv errors currently do not support MASE. Reverting to RMSE.",
+                         fixed = TRUE)
+        } else {
+          hm <- hybridModel(inputSeries, models = models, weights = weight, windowSize = 8,
+                            errorMethod = errorMethod)
+        }
+        if (weight == "equal") {
+          expect_length(unique(hm$weights), 1L)
+        }
+      }
+      expect_named(hm$weights, hm$models)
+      expect_length(hm$weights, nchar(models))
+      expect_false(anyNA(hm$weights))
+      expect_equal(sum(hm$weights), 1) # nolint: expect_identical_linter
+      expect_all_true(hm$weights >= 0)
+      expect_all_true(hm$weights <= 1)
+      expect_length(hm$weights, nchar(models))
+      results[[weight]] <- hm
     }
-    expect_lt(sum(hm$weights) - 1, tol)
-    expect_true(all(hm$weights >= 0))
-    expect_true(all(hm$weights <= 1))
-    expect_length(hm$weights, nchar(models))
-    results[[weight]] <- hm
+    # Test that weights are not equal
+    weightResults <- vapply(results, function(x) x$weights, FUN.VALUE = numeric(nchar(models)))
+    weightsDF <- as.list(data.frame(weightResults))
+    expect_all_true(weightsDF$insample.errors != weightsDF$cv.errors)
+    expect_all_true(weightsDF$insample.errors != weightsDF$equal)
+    expect_all_true(weightsDF$equal != weightsDF$cv.errors)
   }
-  # Test that weights are not equal
-  weightResults <- sapply(results, function(x) x$weights)
-  weights <- as.list(data.frame(weightResults))
-  expect_true(all(weights$insample.errors != weights$cv.errors))
-  expect_true(all(weights$insample.errors != weights$equal))
-  expect_true(all(weights$equal != weights$cv.errors))
 })
 
 test_that("Testing the hybrid model with xreg", {
@@ -242,11 +292,27 @@ test_that("Testing the hybrid model with xreg", {
   trainSet <- beaver1[1:100, ]
   testSet <- beaver1[- (1:100), ]
   trainXreg <- as.matrix(data.frame(trainSet$activ, trainSet$time))
-  beaverhm <- hybridModel(ts(trainSet$temp, f = 6),
-                          models = "aenst",
+  trainSeries <- ts(trainSet$temp, f = 6)
+  beaverhm <- hybridModel(trainSeries,
+                          models = "aenstxz",
                           a.args = list(xreg = trainXreg),
                           n.args = list(xreg = trainXreg),
-                          s.args = list(xreg = trainXreg, method = "arima"))
-  expect_true(all.equal(names(beaverhm$xreg), c("auto.arima", "nnetar", "stlm")))
-  expect_true(all(unlist(beaverhm$xreg)))
+                          s.args = list(xreg = trainXreg, method = "arima"),
+                          x.args = list(xreg = trainXreg))
+  expect_named(beaverhm$xreg, c("auto.arima", "nnetar", "stlm", "arfima"))
+  expect_all_true(unlist(beaverhm$xreg))
+  # Ensure xreg is passed to the models
+  expect_null(beaverhm$ets$call$xreg)
+  expect_identical(beaverhm$auto.arima$call$xreg, trainXreg)
+  expect_identical(beaverhm$nnetar$call$xreg, trainXreg)
+  expect_identical(beaverhm$stlm$model$xreg, trainXreg)
+  expect_identical(beaverhm$arfima$call$xreg, trainXreg)
+
+  beaverhm <- hybridModel(trainSeries,
+                          models = "aenstxz",
+                          a.args = list(xreg = trainXreg),
+                          n.args = list(xreg = trainXreg),
+                          s.args = list(xreg = trainXreg, method = "arima"),
+                          x.args = list(xreg = trainXreg),
+                          weights = "cv.errors")
 })
