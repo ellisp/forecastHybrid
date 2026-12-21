@@ -67,6 +67,7 @@ tsSubsetWithIndices <- function(x,
 #' corresponding model function from the "forecast" package
 #' @param modelCharacter a single character representing one of the models from the \code{models}
 #' argument passed to \link{hybridModel}
+#' @author David Shaub
 #' @examples
 #' forecastHybrid:::getModel("a")
 #' forecastHybrid:::getModel("s")
@@ -84,6 +85,7 @@ getModel <- function(modelCharacter) {
 #' corresponding function name from the "forecast" package
 #' @param modelCharacter a single character representing one of the models from the \code{models}
 #' argument passed to \link{hybridModel}
+#' @author David Shaub
 #' @examples
 #' forecastHybrid:::getModelName("a")
 #' forecastHybrid:::getModelName("s")
@@ -100,6 +102,7 @@ getModelName <- function(modelCharacter) {
 #' @param fitModels A list containing the models to include in the ensemble
 #' @param expandedModels A character vector from the \code{models} argument of \link{hybridModel}
 #' @details See usage inside the \code{hybridModel} function.
+#' @author David Shaub
 #' @seealso \code{\link{hybridModel}}
 unwrapParallelModels <- function(fitModels,
                                  expandedModels) {
@@ -113,8 +116,14 @@ unwrapParallelModels <- function(fitModels,
 
 #' Helper function to remove models that require more data
 #'
+#' Perform various tests to ensure the model codes are suitable for the time series. This throws
+#' an error if the result is completely unsuitable or alternatively issues a warning and removes
+#' the problematic model(s).
 #' @param y The input time series
 #' @param models The model codes to test
+#' @author David Shaub
+#' @examples
+#' removeModels(ts(c(3, 4, 2, 6, 5, 5), f = 3), "aefnstxz")
 removeModels <- function(y, models) {
   expandedModels <- unique(models)
   # All characters must be valid
@@ -164,8 +173,14 @@ removeModels <- function(y, models) {
 
 #' Helper function to check the that the parallel arguments are valid
 #'
+#' Check the values to be used for parallel processing. An error is thrown if the combination
+#' cannot be used.
 #' @param parallel A logic to indicate if parallel processing should be used
-#' @param num.cores An integer for the number of threads to use
+#' @param num.cores An integer for the number of threads to use.
+#' @author David Shaub
+#' @examples
+#' checkParallelArguments(FALSE, 2)
+#' checkParallelArguments(TRUE, 2)
 checkParallelArguments <- function(parallel,
                                    num.cores) { # nolint
   # Validate cores and parallel arguments
@@ -183,6 +198,7 @@ checkParallelArguments <- function(parallel,
 #' Helper function to validate and clean the input time series
 #'
 #' @param y The input time series
+#' @author David Shaub
 prepareTimeseries <- function(y) {
   # The dependent variable must be numeric and not a matrix/dataframe
   if (!is.numeric(y) || is.data.frame(y) || is.matrix(y)) {
@@ -201,6 +217,7 @@ prepareTimeseries <- function(y) {
 #'
 #' @param modelArguments A list of containing the model arguments
 #' @param models A character vector containing all the model codes
+#' @author David Shaub
 checkModelArgs <- function(modelArguments,
                            models) {
   expandedModels <- models
@@ -213,4 +230,41 @@ checkModelArgs <- function(modelArguments,
               argsName, " was passed. Ignoring ", argsName, call. = FALSE)
     }
   }
+}
+
+#' Helper function to merge arguments from hybridModel() and extra model arguments
+#'
+#' Combine the general arguments that hybridModel() accepts to apply to all models and
+#' the model specific extra arguments. Precedent is given to the model specific arguments, then
+#' the general arguments, and finally if no value is provided `NULL` elements are removed. The
+#' final cleaned list can be passed as a function call to the component model and should yield an
+#' identical function call compared to calling the component model directly from the "forecast"
+#' package.
+#'
+#' @param sharedArgs a list with the general arguments that apply to all models (e.g. lambda)
+#' @param modelArgs a list with the extra arguments to pass to specific models, e.g. `a.args`. A
+#' `NULL` value is also acceptable since these may be `NULL` as extra args to `hybridModel()`
+#' @author David Shaub
+#' @examples
+#' a.args <- list(lambda = 0.3)
+#' forecastHybrid:::mergeArguments(list(lambda = NULL), a.args)
+#' e.args <- list(lambda = 0.8)
+#' forecastHybrid:::mergeArguments(list(lambda = 0.1), e.args)
+#' n.args <- NULL
+#' forecastHybrid:::mergeArguments(list(lambda = NULL), n.args)
+#' n.args <- NULL
+#' forecastHybrid:::mergeArguments(list(lambda = 0.5), n.args)
+#' s.args <- list(lambda = 0.2, method = "arima")
+#' forecastHybrid:::mergeArguments(list(lambda = 1.0), s.args)
+mergeArguments <- function(sharedArgs, modelArgs) {
+  if (is.null(modelArgs)) {
+    modelArgs <- list()
+  }
+  merged <- modifyList(sharedArgs, modelArgs)
+  # We don't want to pass a NULL lambda to the model functions so clear it if necessary
+  if (is.null(merged$lambda)) {
+    merged[["lambda"]] <- NULL
+  }
+
+  merged
 }

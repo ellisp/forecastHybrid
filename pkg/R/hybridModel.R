@@ -193,13 +193,9 @@ hybridModel <- function(y, # nolint
       if (modelCode == "f") {
         fitModel <- thetam(y)
       } else { # All other models handle lambda and additional arguments
-        argsAdditional <- modelArguments[[modelCode]]
-        if (is.null(argsAdditional)) {
-          argsAdditional <- list(lambda = lambda)
-        } else if (is.null(argsAdditional$lambda)) {
-          argsAdditional$lambda <- lambda
-        }
         currentModel <- purrr::partial(getModel(modelCode), y = y)
+        argsAdditional <- mergeArguments(sharedArgs = list(lambda = lambda),
+                                         modelArgs = modelArguments[[modelCode]])
         fitModel <- do.call(currentModel, argsAdditional)
       }
       fitModel
@@ -216,13 +212,9 @@ hybridModel <- function(y, # nolint
       if (modelCode == "f") {
         modelResults[[modelName]] <- thetam(y)
       } else { # All other models handle lambda and additional arguments
-        argsAdditional <- modelArguments[[modelCode]]
-        if (is.null(argsAdditional)) {
-          argsAdditional <- list(lambda = lambda)
-        } else if (is.null(argsAdditional$lambda)) {
-          argsAdditional$lambda <- lambda
-        }
         currentModel <- purrr::partial(getModel(modelCode), y = y)
+        argsAdditional <- mergeArguments(sharedArgs = list(lambda = lambda),
+                                         modelArgs = modelArguments[[modelCode]])
         modelResults[[modelName]] <- do.call(currentModel, argsAdditional)
       }
     }

@@ -62,6 +62,13 @@ test_that("Testing for warnings", {
                              errorMethod = "MASE"))
   # weights = "insample.errors" when there is a perfect fit
   expect_warning(hybridModel(ts(1:20, f = 2), weight = "insample.errors"))
+  # stlm requires seasonal data
+  expect_warning(hybridModel(ts(c(3, 2, 1, 3, 2, 5, 3, f = 1)), models = "fsx"),
+                 "The stlm model requires that the input data be a seasonal ts object. The stlm model will not be used.", # nolint: line_length_linter
+                 fixed = TRUE)
+  expect_warning(hybridModel(c(3, 2, 5, 3), models = "fsx"),
+                 "The stlm model requires that the input data be a seasonal ts object. The stlm model will not be used.", # nolint: line_length_linter
+                 fixed = TRUE)
 })
 
 test_that("Testing valid inputs", {
@@ -193,13 +200,13 @@ test_that("Testing the hybridModel object", {
     expect_identical(hm$auto.arima$lambda, arimaLambda)
     expect_identical(hm$auto.arima$call$lambda, arimaLambda)
     expect_null(hm$ets$lambda)
-    # expect_null(hm$ets$call$lambda) why does lambda get added to ets call?
+    expect_null(hm$ets$call$lambda)
     expect_null(hm$thetam$lambda)
     expect_null(hm$thetam$call$lambda)
     expect_null(hm$stlm$lambda)
     expect_null(hm$stlm$call$lambda)
     expect_null(hm$tbats$lambda)
-    #expect_null(hm$tbats$call$lambda) why does lambda get added to tbats call?
+    expect_null(hm$tbats$call$lambda)
     expect_null(hm$arfima$lambda)
     expect_null(hm$arfima$call$lambda)
     expect_null(hm$snaive$lambda)
@@ -307,12 +314,33 @@ test_that("Testing the hybrid model with xreg", {
   expect_identical(beaverhm$nnetar$call$xreg, trainXreg)
   expect_identical(beaverhm$stlm$model$xreg, trainXreg)
   expect_identical(beaverhm$arfima$call$xreg, trainXreg)
+  expect_equal(sum(beaverhm$weights), 1)
+  expect_equal(length(unique(beaverhm$weights)), 1)
 
   beaverhm <- hybridModel(trainSeries,
                           models = "aenstxz",
-                          a.args = list(xreg = trainXreg),
+                          a.args = list(xreg = trainXreg, d = 0),
                           n.args = list(xreg = trainXreg),
                           s.args = list(xreg = trainXreg, method = "arima"),
                           x.args = list(xreg = trainXreg),
-                          weights = "cv.errors")
+                          z.args = list(lambda = 0.001),
+                          weights = "cv.errors",
+                          horizonAverage = TRUE)
+  expect_named(beaverhm$xreg, c("auto.arima", "nnetar", "stlm", "arfima"))
+  expect_all_true(unlist(beaverhm$xreg))
+  # Ensure xreg is passed to the models
+  expect_null(beaverhm$ets$call$xreg)
+  expect_identical(beaverhm$auto.arima$call$xreg, trainXreg)
+  expect_identical(beaverhm$nnetar$call$xreg, trainXreg)
+  expect_identical(beaverhm$stlm$model$xreg, trainXreg)
+  expect_identical(beaverhm$arfima$call$xreg, trainXreg)
+  expect_equal(sum(beaverhm$weights), 1)
+  expect_length(unique(beaverhm$weights), length(beaverhm$weights))
+  expect_null(beaverhm$auto.arima$lambda)
+  expect_null(beaverhm$ets$lambda)
+  expect_null(beaverhm$nnetar$lambda)
+  expect_null(beaverhm$stlm$lambda)
+  expect_null(beaverhm$tbats$lambda)
+  expect_null(beaverhm$arfima$lambda)
+  expect_equal(as.numeric(beaverhm$snaive$lambda), 0.001)
 })

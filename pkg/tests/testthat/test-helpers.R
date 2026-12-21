@@ -73,8 +73,7 @@ test_that("Testing prepareTimeseries()", {
                fixed = TRUE)
 })
 
-prepareTimeseries
-test_that("Testing tsCombine", {
+test_that("Testing tsCombine()", {
   ts1 <- tsSubsetWithIndices(AirPassengers, 1:50)
   ts2 <- tsSubsetWithIndices(AirPassengers, 50:100)
   ts3 <- tsSubsetWithIndices(AirPassengers, 101:144)
@@ -88,4 +87,26 @@ test_that("Testing tsCombine", {
   expect_s3_class(rCombinedTs, "ts")
   expect_length(rCombinedTs, length(AirPassengers))
   expect_equal(rCombinedTs, AirPassengers) # nolint: expect_identical_linter
+})
+
+test_that("Testing mergeArguments()", {
+  emptyList <- list(a = 1)
+  emptyList$a <- NULL
+  expect_identical(mergeArguments(list(lambda = NULL), modelArgs = NULL),
+                   emptyList)
+  expect_identical(mergeArguments(list(lambda = NULL), modelArgs = list(lambda = 1)),
+                   list(lambda = 1))
+  expect_identical(mergeArguments(list(lambda = 0.9), modelArgs = NULL),
+                   list(lambda = 0.9))
+  expect_identical(mergeArguments(list(lambda = 0.9), modelArgs = list(lambda = 0.1)),
+                   list(lambda = 0.1))
+  expect_identical(mergeArguments(list(lambda = NULL),
+                                  modelArgs = list(lambda = 0.1, xreg = "something")),
+                   list(lambda = 0.1, xreg = "something"))
+  expect_identical(mergeArguments(list(lambda = 0.9),
+                                  modelArgs = list(lambda = 0.1, xreg = "something")),
+                   list(lambda = 0.1, xreg = "something"))
+  expect_identical(mergeArguments(list(lambda = 0.9),
+                                  modelArgs = list(whatever = 0.1, xreg = "something")),
+                   list(lambda = 0.9, whatever = 0.1, xreg = "something"))
 })
