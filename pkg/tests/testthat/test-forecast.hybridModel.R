@@ -246,3 +246,295 @@ test_that("Testing that xreg improves forecasts", {
     expect_lt(AIC(hmXreg$auto.arima), AIC(hm$auto.arima))
   }
 })
+
+test_that("Testing standalone parity forecasting models", {
+  set.seed(99)
+  inputSeries <- ts(c(12.1, 15, 14.1, 18.1, 16, 20.1), start = 1970, frequency = 2)
+  # nnetar is not deterministic so don't test it
+  hm <- hybridModel(inputSeries, models = "aefstxz")
+  aa <- auto.arima(inputSeries)
+  ee <- ets(inputSeries)
+  ff <- thetam(inputSeries)
+  ss <- stlm(inputSeries)
+  tt <- tbats(inputSeries)
+  xx <- arfima(inputSeries)
+  zz <- snaive(inputSeries)
+  aafc <- forecast(aa)
+  hmaafc <- forecast(hm$auto.arima)
+  expect_equal(hmaafc$mean, aafc$mean)
+  expect_equal(hmaafc$upper, aafc$upper)
+  expect_equal(hmaafc$lower, aafc$lower)
+
+  eefc <- forecast(ee)
+  hmeefc <- forecast(hm$ets)
+  expect_equal(hmeefc$mean, eefc$mean)
+  expect_equal(hmeefc$upper, eefc$upper)
+  expect_equal(hmeefc$lower, eefc$lower)
+
+  fffc <- forecast(ff)
+  hmfffc <- forecast(hm$thetam)
+  expect_equal(fffc$mean, hmfffc$mean)
+  expect_equal(fffc$upper, hmfffc$upper)
+  expect_equal(fffc$lower, hmfffc$lower)
+
+  ssfc <- forecast(ss)
+  hmssfc <- forecast(hm$stlm)
+  expect_equal(ssfc$mean, hmssfc$mean)
+  expect_equal(ssfc$upper, hmssfc$upper)
+  expect_equal(ssfc$lower, hmssfc$lower)
+
+  xxfc <- forecast(xx)
+  hmxxfc <- forecast(hm$arfima)
+  expect_equal(xxfc$mean, hmxxfc$mean)
+  expect_equal(xxfc$upper, hmxxfc$upper)
+  expect_equal(xxfc$lower, hmxxfc$lower)
+
+  ttfc <- forecast(tt)
+  hmttfc <- forecast(hm$tbats)
+  expect_equal(ttfc$mean, hmttfc$mean)
+  expect_equal(ttfc$upper, hmttfc$upper)
+  expect_equal(ttfc$lower, hmttfc$lower)
+
+  zzfc <- zz
+  hmzzfc <- forecast(hm$snaive)
+  expect_equal(zzfc$mean, hmzzfc$mean)
+  expect_equal(zzfc$upper, hmzzfc$upper)
+  expect_equal(zzfc$lower, hmzzfc$lower)
+})
+
+test_that("Testing standalone parity forecasting models with single lambda", {
+  set.seed(99)
+  inputSeries <- ts(c(12.1, 15, 14.1, 18.1, 16, 20.1), start = 1969, frequency = 2)
+  # nnetar is not deterministic so don't test it
+  hm <- hybridModel(inputSeries, models = "aefstxz", lambda = 0.7)
+  aa <- auto.arima(inputSeries, lambda = 0.7)
+  ee <- ets(inputSeries, lambda = 0.7)
+  #ff <- thetam(inputSeries, lambda = 0.7)
+  ss <- stlm(inputSeries, lambda = 0.7)
+  tt <- tbats(inputSeries, lambda = 0.7)
+  xx <- arfima(inputSeries, lambda = 0.7)
+  zz <- snaive(inputSeries, lambda = 0.7)
+  aafc <- forecast(aa)
+  hmaafc <- forecast(hm$auto.arima)
+  expect_equal(hmaafc$mean, aafc$mean)
+  expect_equal(hmaafc$upper, aafc$upper)
+  expect_equal(hmaafc$lower, aafc$lower)
+
+  eefc <- forecast(ee)
+  hmeefc <- forecast(hm$ets)
+  expect_equal(hmeefc$mean, eefc$mean)
+  expect_equal(hmeefc$upper, eefc$upper)
+  expect_equal(hmeefc$lower, eefc$lower)
+#~ Currently not implemented but will soon be using theta_model() from "forecast" package
+#~   fffc <- forecast(ff)
+#~   hmfffc <- forecast(hm$thetam)
+#~   expect_equal(fffc$mean, hmfffc$mean)
+#~   expect_equal(fffc$upper, hmfffc$upper)
+#~   expect_equal(fffc$lower, hmfffc$lower)
+
+  ssfc <- forecast(ss)
+  hmssfc <- forecast(hm$stlm)
+  expect_equal(ssfc$mean, hmssfc$mean)
+  expect_equal(ssfc$upper, hmssfc$upper)
+  expect_equal(ssfc$lower, hmssfc$lower)
+
+  xxfc <- forecast(xx)
+  hmxxfc <- forecast(hm$arfima)
+  expect_equal(xxfc$mean, hmxxfc$mean)
+  expect_equal(xxfc$upper, hmxxfc$upper)
+  expect_equal(xxfc$lower, hmxxfc$lower)
+
+  ttfc <- forecast(tt)
+  hmttfc <- forecast(hm$tbats)
+  expect_equal(ttfc$mean, hmttfc$mean)
+  expect_equal(ttfc$upper, hmttfc$upper)
+  expect_equal(ttfc$lower, hmttfc$lower)
+
+  zzfc <- zz
+  hmzzfc <- forecast(hm$snaive)
+  expect_equal(zzfc$mean, hmzzfc$mean)
+  expect_equal(zzfc$upper, hmzzfc$upper)
+  expect_equal(zzfc$lower, hmzzfc$lower)
+})
+
+test_that("Testing standalone parity forecasting models with xreg", {
+  set.seed(99)
+  inputSeries <- ts(beaver1$temp[50:68], f = 6)
+  xreg <- as.matrix(beaver1[50:68, "activ", drop = FALSE])
+  xregTest <- as.matrix(beaver1[69:76, "activ", drop = FALSE])
+  # nnetar is not deterministic so don't test it
+  hm <- hybridModel(inputSeries, models = "aefstxz", a.args = list(xreg = xreg),
+                    s.args = list(method = "arima", xreg = xreg), x.args = list(xreg = xreg))
+  aa <- auto.arima(inputSeries, xreg = xreg)
+  ee <- ets(inputSeries)
+  ff <- thetam(inputSeries)
+  ss <- stlm(inputSeries, method = "arima", xreg = xreg)
+  tt <- tbats(inputSeries)
+  xx <- arfima(inputSeries, xreg = xreg)
+  zz <- snaive(inputSeries)
+  aafc <- forecast(aa, xreg = xregTest)
+  hmaafc <- forecast(hm$auto.arima, xreg = xregTest)
+  expect_equal(hmaafc$mean, aafc$mean)
+  expect_equal(hmaafc$upper, aafc$upper)
+  expect_equal(hmaafc$lower, aafc$lower)
+
+  eefc <- forecast(ee)
+  hmeefc <- forecast(hm$ets)
+  expect_equal(hmeefc$mean, eefc$mean)
+  expect_equal(hmeefc$upper, eefc$upper)
+  expect_equal(hmeefc$lower, eefc$lower)
+
+  fffc <- forecast(ff)
+  hmfffc <- forecast(hm$thetam)
+  expect_equal(fffc$mean, hmfffc$mean)
+  expect_equal(fffc$upper, hmfffc$upper)
+  expect_equal(fffc$lower, hmfffc$lower)
+
+  ssfc <- forecast(ss, xreg = xregTest)
+  hmssfc <- forecast(hm$stlm, xreg = xregTest)
+  expect_equal(ssfc$mean, hmssfc$mean)
+  expect_equal(ssfc$upper, hmssfc$upper)
+  expect_equal(ssfc$lower, hmssfc$lower)
+
+  xxfc <- forecast(xx, xreg = xregTest)
+  hmxxfc <- forecast(hm$arfima, xreg = xregTest)
+  expect_equal(xxfc$mean, hmxxfc$mean)
+  expect_equal(xxfc$upper, hmxxfc$upper)
+  expect_equal(xxfc$lower, hmxxfc$lower)
+
+  ttfc <- forecast(tt)
+  hmttfc <- forecast(hm$tbats)
+  expect_equal(ttfc$mean, hmttfc$mean)
+  expect_equal(ttfc$upper, hmttfc$upper)
+  expect_equal(ttfc$lower, hmttfc$lower)
+
+  zzfc <- zz
+  hmzzfc <- forecast(hm$snaive)
+  expect_equal(zzfc$mean, hmzzfc$mean)
+  expect_equal(zzfc$upper, hmzzfc$upper)
+  expect_equal(zzfc$lower, hmzzfc$lower)
+})
+
+test_that("Testing standalone parity forecasting models with xreg and unique lambdas", {
+  set.seed(99)
+  inputSeries <- ts(beaver1$temp[50:68], f = 6)
+  xreg <- as.matrix(beaver1[50:68, "activ", drop = FALSE])
+  xregTest <- as.matrix(beaver1[69:76, "activ", drop = FALSE])
+  # nnetar is not deterministic so don't test it
+  hm <- hybridModel(inputSeries, models = "aefstxz", a.args = list(xreg = xreg, lambda = 0.1),
+                    e.args = list(lambda = 0.2),
+                    s.args = list(method = "arima", xreg = xreg, lambda = 0.3),
+                    t.args = list(lambda = 0.4),
+                    x.args = list(xreg = xreg, lambda = 0.5),
+                    z.args = list(lambda = 0.6))
+  aa <- auto.arima(inputSeries, xreg = xreg, lambda = 0.1)
+  ee <- ets(inputSeries, lambda = 0.2)
+  ff <- thetam(inputSeries)
+  ss <- stlm(inputSeries, method = "arima", xreg = xreg, lambda = 0.3)
+  tt <- tbats(inputSeries, lambda = 0.4)
+  xx <- arfima(inputSeries, xreg = xreg, lambda = 0.5)
+  zz <- snaive(inputSeries, lambda = 0.6)
+  aafc <- forecast(aa, xreg = xregTest)
+  hmaafc <- forecast(hm$auto.arima, xreg = xregTest)
+  expect_equal(hmaafc$mean, aafc$mean)
+  expect_equal(hmaafc$upper, aafc$upper)
+  expect_equal(hmaafc$lower, aafc$lower)
+
+  eefc <- forecast(ee)
+  hmeefc <- forecast(hm$ets)
+  expect_equal(hmeefc$mean, eefc$mean)
+  expect_equal(hmeefc$upper, eefc$upper)
+  expect_equal(hmeefc$lower, eefc$lower)
+
+  fffc <- forecast(ff)
+  hmfffc <- forecast(hm$thetam)
+  expect_equal(fffc$mean, hmfffc$mean)
+  expect_equal(fffc$upper, hmfffc$upper)
+  expect_equal(fffc$lower, hmfffc$lower)
+
+  ssfc <- forecast(ss, xreg = xregTest)
+  hmssfc <- forecast(hm$stlm, xreg = xregTest)
+  expect_equal(ssfc$mean, hmssfc$mean)
+  expect_equal(ssfc$upper, hmssfc$upper)
+  expect_equal(ssfc$lower, hmssfc$lower)
+
+  xxfc <- forecast(xx, xreg = xregTest)
+  hmxxfc <- forecast(hm$arfima, xreg = xregTest)
+  expect_equal(xxfc$mean, hmxxfc$mean)
+  expect_equal(xxfc$upper, hmxxfc$upper)
+  expect_equal(xxfc$lower, hmxxfc$lower)
+
+  ttfc <- forecast(tt)
+  hmttfc <- forecast(hm$tbats)
+  expect_equal(ttfc$mean, hmttfc$mean)
+  expect_equal(ttfc$upper, hmttfc$upper)
+  expect_equal(ttfc$lower, hmttfc$lower)
+
+  zzfc <- zz
+  hmzzfc <- forecast(hm$snaive)
+  expect_equal(zzfc$mean, hmzzfc$mean)
+  expect_equal(zzfc$upper, hmzzfc$upper)
+  expect_equal(zzfc$lower, hmzzfc$lower)
+})
+
+test_that("Testing standalone parity forecasting models with xreg and mixed and unique lambdas", {
+  set.seed(99)
+  inputSeries <- ts(beaver1$temp[50:68], f = 6)
+  xreg <- as.matrix(beaver1[50:68, "activ", drop = FALSE])
+  xregTest <- as.matrix(beaver1[69:76, "activ", drop = FALSE])
+  # nnetar is not deterministic so don't test it
+  hm <- hybridModel(inputSeries, models = "aefstxz", a.args = list(xreg = xreg, lambda = 0.1),
+                    s.args = list(method = "arima", xreg = xreg, lambda = 0.3),
+                    t.args = list(lambda = 0.4),
+                    x.args = list(xreg = xreg),
+                    z.args = list(lambda = 0.6),
+                    lambda = 0.9)
+  aa <- auto.arima(inputSeries, xreg = xreg, lambda = 0.1)
+  ee <- ets(inputSeries, lambda = 0.9) # use shared lambda
+  ff <- thetam(inputSeries)
+  ss <- stlm(inputSeries, method = "arima", xreg = xreg, lambda = 0.3)
+  tt <- tbats(inputSeries, lambda = 0.4)
+  xx <- arfima(inputSeries, xreg = xreg, lambda = 0.9) # use shared lambda
+  zz <- snaive(inputSeries, lambda = 0.6)
+  aafc <- forecast(aa, xreg = xregTest)
+  hmaafc <- forecast(hm$auto.arima, xreg = xregTest)
+  expect_equal(hmaafc$mean, aafc$mean)
+  expect_equal(hmaafc$upper, aafc$upper)
+  expect_equal(hmaafc$lower, aafc$lower)
+
+  eefc <- forecast(ee)
+  hmeefc <- forecast(hm$ets)
+  expect_equal(hmeefc$mean, eefc$mean)
+  expect_equal(hmeefc$upper, eefc$upper)
+  expect_equal(hmeefc$lower, eefc$lower)
+
+  fffc <- forecast(ff)
+  hmfffc <- forecast(hm$thetam)
+  expect_equal(fffc$mean, hmfffc$mean)
+  expect_equal(fffc$upper, hmfffc$upper)
+  expect_equal(fffc$lower, hmfffc$lower)
+
+  ssfc <- forecast(ss, xreg = xregTest)
+  hmssfc <- forecast(hm$stlm, xreg = xregTest)
+  expect_equal(ssfc$mean, hmssfc$mean)
+  expect_equal(ssfc$upper, hmssfc$upper)
+  expect_equal(ssfc$lower, hmssfc$lower)
+
+  xxfc <- forecast(xx, xreg = xregTest)
+  hmxxfc <- forecast(hm$arfima, xreg = xregTest)
+  expect_equal(xxfc$mean, hmxxfc$mean)
+  expect_equal(xxfc$upper, hmxxfc$upper)
+  expect_equal(xxfc$lower, hmxxfc$lower)
+
+  ttfc <- forecast(tt)
+  hmttfc <- forecast(hm$tbats)
+  expect_equal(ttfc$mean, hmttfc$mean)
+  expect_equal(ttfc$upper, hmttfc$upper)
+  expect_equal(ttfc$lower, hmttfc$lower)
+
+  zzfc <- zz
+  hmzzfc <- forecast(hm$snaive)
+  expect_equal(zzfc$mean, hmzzfc$mean)
+  expect_equal(zzfc$upper, hmzzfc$upper)
+  expect_equal(zzfc$lower, hmzzfc$lower)
+})
