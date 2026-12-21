@@ -17,3 +17,6 @@ for the plots?}
 \description{
 Plot a representation of the hybridModel.
 }
+\author{
+David Shaub
+}

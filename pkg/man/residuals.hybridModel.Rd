@@ -23,3 +23,6 @@ Extract the model residuals from the \code{hybridModel} object.
 \seealso{
 \code{\link[forecast]{accuracy}}
 }
+\author{
+David Shaub
+}

@@ -34,6 +34,7 @@ models to use:
 a (\code{\link[forecast]{auto.arima}}), e (\code{\link[forecast]{ets}}),
 f (\code{\link{thetam}}), n (\code{\link[forecast]{nnetar}}),
 s (\code{\link[forecast]{stlm}}), t (\code{\link[forecast]{tbats}}),
+x (\code{\link[forecast]{arfima}}),
 and z (\code{\link[forecast]{snaive}}).}
 
 \item{lambda}{Box-Cox transformation parameter.
@@ -79,7 +80,7 @@ are supported.}
 \item{rolling}{If \code{weights = "cv.errors"}, this controls the use of rolling cross validation
 in \code{cvts()}}
 
-\item{cvHorizon}{If \code{weights = "cv.errors"}, this controls which forecast to horizon to use
+\item{cvHorizon}{If \code{weights = "cv.errors"}, this controls which forecast horizon to use
 for the error calculations.}
 
 \item{windowSize}{length of the window to build each model, only used when
@@ -112,8 +113,8 @@ to allow easy creation of ensemble forecasts. While default settings for the ind
 component models work quite well in most cases, fine control can be exerted by passing detailed
 arguments to the component models in the \code{a.args}, \code{e.args}, \code{n.args},
 \code{s.args}, \code{x.args}, and \code{t.args} lists.
-Note that if \code{xreg} is passed to the \code{a.args}, \code{n.args}, or
-\code{s.args} component models it must now be passed as a matrix. In "forecastHybrid"
+Note that if \code{xreg} is passed to the \code{a.args}, \code{n.args}, \code{s.args},
+or \code{x.args} component models it must now be passed as a matrix. In "forecastHybrid"
 versions earlier than 4.0.15 it would instead be passed in as a dataframe, but for consistency
 with "forecast" v8.5 we now require a matrix with colnames
 \cr

@@ -12,5 +12,13 @@ removeModels(y, models)
 \item{models}{The model codes to test}
 }
 \description{
-Helper function to remove models that require more data
+Perform various tests to ensure the model codes are suitable for the time series. This throws
+an error if the result is completely unsuitable or alternatively issues a warning and removes
+the problematic model(s).
+}
+\examples{
+removeModels(ts(c(3, 4, 2, 6, 5, 5), f = 3), "aefnstxz")
+}
+\author{
+David Shaub
 }

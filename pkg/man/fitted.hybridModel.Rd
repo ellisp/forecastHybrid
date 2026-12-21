@@ -23,3 +23,6 @@ Extract the model fitted values from the \code{hybridModel} object.
 \seealso{
 \code{\link[forecast]{accuracy}}
 }
+\author{
+David Shaub
+}

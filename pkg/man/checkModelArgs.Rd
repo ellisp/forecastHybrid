@@ -14,3 +14,6 @@ checkModelArgs(modelArguments, models)
 \description{
 Helper function to test all the model arguments (e.g. a.args, e.args, etc)
 }
+\author{
+David Shaub
+}

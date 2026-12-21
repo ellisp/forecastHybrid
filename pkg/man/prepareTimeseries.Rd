@@ -12,3 +12,6 @@ prepareTimeseries(y)
 \description{
 Helper function to validate and clean the input time series
 }
+\author{
+David Shaub
+}

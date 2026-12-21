@@ -22,3 +22,6 @@ forecastHybrid:::getModel("z")
 \seealso{
 \code{\link{hybridModel}}
 }
+\author{
+David Shaub
+}

@@ -9,8 +9,16 @@ checkParallelArguments(parallel, num.cores)
 \arguments{
 \item{parallel}{A logic to indicate if parallel processing should be used}
 
-\item{num.cores}{An integer for the number of threads to use}
+\item{num.cores}{An integer for the number of threads to use.}
 }
 \description{
-Helper function to check the that the parallel arguments are valid
+Check the values to be used for parallel processing. An error is thrown if the combination
+cannot be used.
+}
+\examples{
+checkParallelArguments(FALSE, 2)
+checkParallelArguments(TRUE, 2)
+}
+\author{
+David Shaub
 }

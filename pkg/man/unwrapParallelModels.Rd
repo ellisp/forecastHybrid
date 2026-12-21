@@ -20,3 +20,6 @@ See usage inside the \code{hybridModel} function.
 \seealso{
 \code{\link{hybridModel}}
 }
+\author{
+David Shaub
+}
