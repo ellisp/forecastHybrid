@@ -23,4 +23,14 @@ test_that("Testing skipped examples", {
   expect_length(cvmod3$forecasts, length(cvmod3$models))
   expect_length(cvmod3$forecasts, 2)
   expect_identical(dim(residuals(cvmod3)), c(2L, 2L))
+
+  set.seed(1)
+  xreg <- matrix(rnorm(length(series)), ncol = 1)
+  cvmod4 <- cvts(series, FUN = hybridModel, models = "an",
+                 a.args = list(xreg = xreg),
+                 rolling = FALSE, windowSize = 36,
+                 maxHorizon = 2)
+  expect_length(cvmod4$forecasts, 2L)
+  expect_identical(dim(residuals(cvmod4)), c(2L, 2L))
+  expect_true(cvmod4$models[[1]]$xreg$auto.arima)
 })

@@ -28,6 +28,126 @@ checkCVArguments <- function(x,
   }
 }
 
+# Compare regressor matrices ignoring attributes such as ts/mts/tsp/dimnames
+xregMatricesMatch <- function(a, b) {
+  identical(dim(a), dim(b)) &&
+    identical(mode(a), mode(b)) &&
+    isTRUE(all.equal(as.vector(a), as.vector(b)))
+}
+
+# Resolve xreg handling for cvts(), including FUN = hybridModel
+prepareCvtsXreg <- function(FUN, # nolint
+                            xreg,
+                            extraArgs) {
+  hybridArgNames <- c("a.args", "n.args", "s.args", "x.args")
+  if (!identical(FUN, hybridModel)) {
+    if (is.null(xreg)) {
+      return(list(xregUse = FALSE, xreg = NULL, hybridArgNames = character(0),
+                  explicitArgXreg = FALSE))
+    }
+    fitArgs <- formals(FUN)
+    if (any(grepl("xreg", names(fitArgs), fixed = TRUE))) {
+      return(list(xregUse = TRUE, xreg = as.matrix(xreg), hybridArgNames = character(0),
+                  explicitArgXreg = FALSE))
+    }
+    warning("Ignoring xreg parameter since fitting function does not accept xreg", call. = FALSE)
+    return(list(xregUse = FALSE, xreg = xreg, hybridArgNames = character(0),
+                explicitArgXreg = FALSE))
+  }
+
+  argXregs <- list()
+  for (argName in hybridArgNames) {
+    if (!is.null(extraArgs[[argName]]$xreg)) {
+      argXregs[[argName]] <- as.matrix(extraArgs[[argName]]$xreg)
+    }
+  }
+
+  if (length(argXregs) > 1L) {
+    firstXreg <- argXregs[[1L]]
+    for (i in seq_along(argXregs)[-1L]) {
+      if (!xregMatricesMatch(argXregs[[i]], firstXreg)) {
+        stop("All component model xreg arguments must be identical when used in cvts().",
+             call. = FALSE)
+      }
+    }
+  }
+
+  if (!is.null(xreg) && length(argXregs) > 0L) {
+    xregMat <- as.matrix(xreg)
+    if (!xregMatricesMatch(xregMat, argXregs[[1L]])) {
+      stop("Conflicting xreg arguments passed to cvts() and hybridModel() model args.",
+           call. = FALSE)
+    }
+    return(list(xregUse = TRUE, xreg = xregMat, hybridArgNames = names(argXregs),
+                explicitArgXreg = TRUE))
+  }
+
+  if (length(argXregs) > 0L) {
+    return(list(xregUse = TRUE, xreg = argXregs[[1L]], hybridArgNames = names(argXregs),
+                explicitArgXreg = TRUE))
+  }
+
+  if (is.null(xreg)) {
+    return(list(xregUse = FALSE, xreg = NULL, hybridArgNames = character(0),
+                explicitArgXreg = FALSE))
+  }
+
+  modelsStr <- if ("models" %in% names(extraArgs)) extraArgs$models else formals(hybridModel)$models
+  if (!is.character(modelsStr) || length(modelsStr) != 1L) {
+    return(list(xregUse = TRUE, xreg = as.matrix(xreg), hybridArgNames = hybridArgNames,
+                explicitArgXreg = FALSE))
+  }
+
+  requestedModels <- unique(tolower(unlist(strsplit(modelsStr, split = "", fixed = TRUE))))
+  targetArgNames <- character(0)
+  if ("a" %in% requestedModels) {
+    targetArgNames <- c(targetArgNames, "a.args")
+  }
+  if ("n" %in% requestedModels) {
+    targetArgNames <- c(targetArgNames, "n.args")
+  }
+  if ("s" %in% requestedModels && identical(extraArgs$s.args$method, "arima")) {
+    targetArgNames <- c(targetArgNames, "s.args")
+  }
+  if ("x" %in% requestedModels) {
+    targetArgNames <- c(targetArgNames, "x.args")
+  }
+
+  if (!length(targetArgNames)) {
+    warning("Ignoring xreg parameter since fitting function does not accept xreg", call. = FALSE)
+    return(list(xregUse = FALSE, xreg = xreg, hybridArgNames = character(0),
+                explicitArgXreg = FALSE))
+  }
+
+  list(xregUse = TRUE, xreg = as.matrix(xreg), hybridArgNames = targetArgNames,
+       explicitArgXreg = FALSE)
+}
+
+# Inject fold-specific xregTrain into hybridModel() model argument lists
+buildHybridFoldArgs <- function(extraArgs,
+                                xregTrain,
+                                tsTrain,
+                                targetArgNames,
+                                explicitArgXreg) {
+  foldArgs <- extraArgs
+  for (argName in targetArgNames) {
+    if (!explicitArgXreg) {
+      if (argName == "n.args" && frequency(tsTrain) * 2L >= length(tsTrain)) {
+        next
+      }
+      if (argName == "s.args" &&
+          (frequency(tsTrain) < 2L || frequency(tsTrain) * 2L >= length(tsTrain))) {
+        next
+      }
+    }
+    if (is.null(foldArgs[[argName]])) {
+      foldArgs[[argName]] <- list()
+    }
+    foldArgs[[argName]]$xreg <- xregTrain
+  }
+  foldArgs
+}
+
 .platformOS <- function() .Platform$OS.type
 #' Cross validation for time series
 #'
@@ -109,6 +229,10 @@ checkCVArguments <- function(x,
 #' \code{FUN} and \code{FCFUN} accept the \code{xreg} parameter if \code{xreg} is not \code{NULL}.
 #' If \code{FUN} does not accept the \code{xreg} parameter a warning will be given.
 #' No warning is provided if \code{FCFUN} does not use the \code{xreg} parameter.
+#' When \code{FUN = hybridModel}, \code{xreg} can be supplied directly to \code{cvts()}
+#' or through the component model argument lists (\code{a.args}, \code{n.args},
+#' \code{s.args} with \code{method = "arima"}, and \code{x.args}), and it is subsetted
+#' for each fold automatically.
 #' @seealso \code{\link{accuracy.cvts}}
 #'
 #' @examples
@@ -140,6 +264,14 @@ checkCVArguments <- function(x,
 #' series <- subset(AirPassengers, end=40)
 #' cvmod3 <- cvts(series, FUN = hybridModel,
 #'                FCFUN = function(mod, h) forecast(mod, h = h, PI = FALSE),
+#'                rolling = FALSE, windowSize = 36,
+#'                maxHorizon = 2)
+#'
+#' # Use external regressors with hybridModel
+#' set.seed(1)
+#' xreg <- matrix(rnorm(length(series)), ncol = 1)
+#' cvmod4 <- cvts(series, FUN = hybridModel, models = "an",
+#'                a.args = list(xreg = xreg),
 #'                rolling = FALSE, windowSize = 36,
 #'                maxHorizon = 2)
 #' }
@@ -186,17 +318,14 @@ cvts <- function(x,
 
   checkCVArguments(x = x, windowSize = windowSize, maxHorizon = maxHorizon)
 
-  # Check if fitting function accepts xreg when xreg is not NULL
-  xregUse <- FALSE
-  if (!is.null(xreg)) {
-    fitArgs <- formals(FUN)
-    if (any(grepl("xreg", names(fitArgs), fixed = TRUE))) {
-      xregUse <- TRUE
-      xreg <- as.matrix(xreg)
-    } else {
-      warning("Ignoring xreg parameter since fitting function does not accept xreg", call. = FALSE)
-    }
-  }
+  extraArgs <- list(...)
+  isHybrid <- identical(FUN, hybridModel)
+  xregInfo <- prepareCvtsXreg(FUN = FUN, xreg = xreg, extraArgs = extraArgs)
+  xregUse <- xregInfo$xregUse
+  xreg <- xregInfo$xreg
+  hybridArgNames <- xregInfo$hybridArgNames
+  explicitArgXreg <- xregInfo$explicitArgXreg
+  buildFoldArgs <- buildHybridFoldArgs
 
 
   ##################################################################################################
@@ -268,7 +397,16 @@ cvts <- function(x,
     if (xregUse) {
       xregTrain <- xreg[trainIndices, , drop = FALSE]
       xregTest <- xreg[testIndices, , drop = FALSE]
-      mod <- do.call(FUN, list(tsTrain, xreg = xregTrain, ...))
+      if (isHybrid) {
+        foldArgs <- buildFoldArgs(extraArgs = extraArgs,
+                                  xregTrain = xregTrain,
+                                  tsTrain = tsTrain,
+                                  targetArgNames = hybridArgNames,
+                                  explicitArgXreg = explicitArgXreg)
+        mod <- do.call(FUN, c(list(tsTrain), foldArgs))
+      } else {
+        mod <- do.call(FUN, list(tsTrain, xreg = xregTrain, ...))
+      }
       fc <- FCFUN(mod, xreg = xregTest, h = maxHorizon)
     } else {
       mod <- do.call(FUN, list(tsTrain, ...))
@@ -315,7 +453,7 @@ cvts <- function(x,
                  saveForecasts = saveForecasts,
                  verbose = verbose,
                  num.cores = num.cores,
-                 extra = list(...))
+                 extra = extraArgs)
 
   result <- list(x = x,
                  xreg = xreg,
