@@ -174,6 +174,97 @@ test_that("xreg is properly used", {
   expect_identical(xreg[1:(length(series) - maxHorizon)], as.numeric(xregsLast))
 })
 
+test_that("cvts works with hybridModel and xreg", {
+  set.seed(123)
+  series <- ts(rnorm(36), start = c(1999, 1), frequency = 12)
+  x <- ts(rnorm(36), start = c(1999, 1), frequency = 12)
+  xMat <- cbind(x)
+
+  ## Issue #96: xreg passed via a.args with FUN = hybridModel
+  cvArgs <- cvts(series, FUN = hybridModel, models = "an",
+                 rolling = TRUE, windowSize = 32,
+                 a.args = list(xreg = xMat), maxHorizon = 2,
+                 verbose = FALSE)
+  expect_s3_class(cvArgs, "cvts")
+  expect_identical(dim(residuals(cvArgs)), c(3L, 2L))
+  expect_equal(cvArgs$xreg, as.matrix(xMat))
+  slicesRolling <- tsPartition(series, rolling = TRUE, windowSize = 32, maxHorizon = 2)
+  for (i in seq_along(cvArgs$models)) {
+    expectedXreg <- as.matrix(xMat)[slicesRolling[[i]]$trainIndices, , drop = FALSE]
+    expect_true(cvArgs$models[[i]]$xreg$auto.arima)
+    expect_false(cvArgs$models[[i]]$xreg$nnetar)
+    expect_identical(unname(cvArgs$models[[i]]$auto.arima$xreg), unname(expectedXreg))
+  }
+
+  ## Direct xreg passed to cvts() with FUN = hybridModel
+  cvDirect <- cvts(series, FUN = hybridModel, models = "an",
+                   rolling = FALSE, windowSize = 30,
+                   xreg = xMat, maxHorizon = 2,
+                   verbose = FALSE)
+  expect_s3_class(cvDirect, "cvts")
+  expect_identical(dim(residuals(cvDirect)), c(3L, 2L))
+  expect_equal(cvDirect$xreg, as.matrix(xMat))
+  slicesDirect <- tsPartition(series, rolling = FALSE, windowSize = 30, maxHorizon = 2)
+  for (i in seq_along(cvDirect$models)) {
+    expectedXreg <- as.matrix(xMat)[slicesDirect[[i]]$trainIndices, , drop = FALSE]
+    expect_true(cvDirect$models[[i]]$xreg$auto.arima)
+    expect_true(cvDirect$models[[i]]$xreg$nnetar)
+    expect_identical(unname(cvDirect$models[[i]]$auto.arima$xreg), unname(expectedXreg))
+    expect_identical(unname(cvDirect$models[[i]]$nnetar$xreg), unname(expectedXreg))
+  }
+
+  ## Identical multi-column mts and plain matrix xreg inputs
+  t1 <- ts(rnorm(36), start = c(1999, 1), frequency = 12)
+  t2 <- ts(rnorm(36), start = c(1999, 1), frequency = 12)
+  mtsXreg <- cbind(t1, t2)
+  matXreg <- cbind(as.numeric(t1), as.numeric(t2))
+  cvMtsMat <- cvts(series, FUN = hybridModel, models = "an",
+                   rolling = FALSE, windowSize = 32, maxHorizon = 2,
+                   a.args = list(xreg = mtsXreg), n.args = list(xreg = matXreg),
+                   verbose = FALSE)
+  expect_s3_class(cvMtsMat, "cvts")
+  expect_equal(unname(cvMtsMat$models[[1]]$auto.arima$xreg),
+               unname(matXreg[1:32, , drop = FALSE]))
+  expect_equal(unname(cvMtsMat$models[[1]]$nnetar$xreg),
+               unname(matXreg[1:32, , drop = FALSE]))
+
+  cvDirectMts <- cvts(series, FUN = hybridModel, models = "an",
+                      rolling = FALSE, windowSize = 32, maxHorizon = 2,
+                      xreg = mtsXreg, a.args = list(xreg = matXreg),
+                      verbose = FALSE)
+  expect_s3_class(cvDirectMts, "cvts")
+  expect_equal(unname(cvDirectMts$models[[1]]$auto.arima$xreg),
+               unname(matXreg[1:32, , drop = FALSE]))
+
+  ## stlm with method = "arima" and ets in ensemble
+  cvStlm <- cvts(series, FUN = hybridModel, models = "aes",
+                 s.args = list(method = "arima"),
+                 rolling = FALSE, windowSize = 30,
+                 xreg = xMat, maxHorizon = 2,
+                 verbose = FALSE)
+  expect_true(cvStlm$models[[1]]$xreg$auto.arima)
+  expect_true(cvStlm$models[[1]]$xreg$stlm)
+
+  ## Warning when no selected hybridModel component accepts xreg
+  expect_warning(cvts(series, FUN = hybridModel, models = "et",
+                      windowSize = 30, maxHorizon = 2,
+                      xreg = xMat, verbose = FALSE),
+                 "Ignoring xreg parameter since fitting function does not accept xreg")
+
+  ## Error on conflicting xreg arguments
+  otherX <- matrix(rnorm(36), ncol = 1)
+  expect_error(cvts(series, FUN = hybridModel, models = "an",
+                    windowSize = 30, maxHorizon = 2,
+                    a.args = list(xreg = xMat), n.args = list(xreg = otherX)),
+               "All component model xreg arguments must be identical when used in cvts().",
+               fixed = TRUE)
+  expect_error(cvts(series, FUN = hybridModel, models = "an",
+                    windowSize = 30, maxHorizon = 2,
+                    xreg = xMat, a.args = list(xreg = otherX)),
+               "Conflicting xreg arguments passed to cvts() and hybridModel() model args.",
+               fixed = TRUE)
+})
+
 test_that("Custom FUN and FCFUN", {
   # stlm from "forecast" package
   FUN <- function(x) forecast::stlm(x) # nolint

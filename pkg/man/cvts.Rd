@@ -111,6 +111,10 @@ External regressors are allowed via the \code{xreg} argument. It is assumed that
 \code{FUN} and \code{FCFUN} accept the \code{xreg} parameter if \code{xreg} is not \code{NULL}.
 If \code{FUN} does not accept the \code{xreg} parameter a warning will be given.
 No warning is provided if \code{FCFUN} does not use the \code{xreg} parameter.
+When \code{FUN = hybridModel}, \code{xreg} can be supplied directly to \code{cvts()}
+or through the component model argument lists (\code{a.args}, \code{n.args},
+\code{s.args} with \code{method = "arima"}, and \code{x.args}), and it is subsetted
+for each fold automatically.
 }
 \examples{
 series <- subset(AirPassengers, end = 50)
@@ -141,6 +145,14 @@ cvmod2 <- cvts(USAccDeaths, FUN = stlm,
 series <- subset(AirPassengers, end=40)
 cvmod3 <- cvts(series, FUN = hybridModel,
                FCFUN = function(mod, h) forecast(mod, h = h, PI = FALSE),
+               rolling = FALSE, windowSize = 36,
+               maxHorizon = 2)
+
+# Use external regressors with hybridModel
+set.seed(1)
+xreg <- matrix(rnorm(length(series)), ncol = 1)
+cvmod4 <- cvts(series, FUN = hybridModel, models = "an",
+               a.args = list(xreg = xreg),
                rolling = FALSE, windowSize = 36,
                maxHorizon = 2)
 }
